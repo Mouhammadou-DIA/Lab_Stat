@@ -14,9 +14,53 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from rest_framework import permissions
+from drf_yasg.views import get_schema_view
+from drf_yasg import openapi
+
+from localites.views import RegionViewSet, DepartementViewSet, CommuneViewSet
+from domaines.views import DomaineViewSet, FiliereViewSet, SousFiliereViewSet
+from offres.views import EtablissementViewSet, OffreFormationViewSet
+from demandes.views import DemandeViewSet
+from marche.views import MarcheTravailViewSet
+from potentialites.views import PotentialiteViewSet
+
+# ── Swagger ──────────────────────────────────────────────────────────
+schema_view = get_schema_view(
+    openapi.Info(
+        title="API Plateforme 3FPT",
+        default_version='v1',
+        description="API de la plateforme décisionnelle du 3FPT Sénégal",
+        contact=openapi.Contact(email="contact@3fpt.sn"),
+    ),
+    public=True,
+    permission_classes=[permissions.AllowAny],
+)
+
+# ── Router ───────────────────────────────────────────────────────────
+router = DefaultRouter()
+router.register('regions',        RegionViewSet)
+router.register('departements',   DepartementViewSet)
+router.register('communes',       CommuneViewSet)
+router.register('domaines',       DomaineViewSet)
+router.register('filieres',       FiliereViewSet)
+router.register('sous-filieres',  SousFiliereViewSet)
+router.register('etablissements', EtablissementViewSet)
+router.register('offres',         OffreFormationViewSet)
+router.register('demandes',       DemandeViewSet)
+router.register('marche',         MarcheTravailViewSet)
+router.register('potentialites',  PotentialiteViewSet)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include(router.urls)),
+
+    # Swagger UI
+    path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='swagger-ui'),
+    # ReDoc (alternative plus lisible)
+    path('redoc/',   schema_view.with_ui('redoc',   cache_timeout=0), name='redoc'),
 ]

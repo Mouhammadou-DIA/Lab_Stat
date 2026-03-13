@@ -1,3 +1,11 @@
-from django.shortcuts import render
+from rest_framework import viewsets
+from .models import Potentialite
+from .serializers import PotentialiteSerializer
 
-# Create your views here.
+
+class PotentialiteViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Potentialite.objects.select_related(
+        'commune__departement__region'
+    ).all()
+    serializer_class = PotentialiteSerializer
+    filterset_fields = ['commune', 'commune__departement__region']

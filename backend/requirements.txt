@@ -12,3 +12,5 @@ celery>=5.3
 redis>=5.0
 Pillow>=10.0
 python-dotenv>=1.0
+dj-rest-auth>=2.0
+drf_yasg

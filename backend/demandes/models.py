@@ -37,6 +37,7 @@ class Demande(models.Model):
 
     # ── Infos formation propres à la demande ────────────────────────────
     libelle_formation = models.CharField(max_length=500, blank=True, null=True)
+    duree = models.CharField(max_length=50, blank=True, null=True)
     # ^ diplôme précis ex: "BTS Commerce International" — 2172 modalités
 
     type_diplome  = models.CharField(max_length=200, blank=True, null=True)
@@ -63,7 +64,6 @@ class Demande(models.Model):
     situation_professionnelle = models.CharField(max_length=200, blank=True, null=True)
     dernier_diplome           = models.CharField(max_length=200, blank=True, null=True)
     annee_diplome             = models.CharField(max_length=10,  blank=True, null=True)
-    duree = models.CharField(max_length=50, blank=True, null=True)
     commune_residence         = models.ForeignKey(
         Commune, on_delete=models.SET_NULL,
         null=True, blank=True,
