@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-neutral-50 text-neutral-800 font-sans antialiased;
+    font-size: 14px;
+  }
+
+  h1 { @apply text-2xl font-semibold text-neutral-900; }
+  h2 { @apply text-xl font-semibold text-neutral-900; }
+  h3 { @apply text-base font-semibold text-neutral-800; }
+}
+
+@layer components {
+  /* Carte / Panel */
+  .card {
+    @apply bg-white rounded-lg border border-neutral-200 shadow-card;
+  }
+
+  /* Bouton primaire */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-primary-500 text-white
+           text-sm font-medium rounded-md hover:bg-primary-600
+           transition-colors duration-150 disabled:opacity-50;
+  }
+
+  /* Bouton secondaire */
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-white text-neutral-700
+           text-sm font-medium rounded-md border border-neutral-200
+           hover:bg-neutral-50 transition-colors duration-150;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium;
+  }
+  .badge-blue   { @apply badge bg-blue-100 text-blue-700; }
+  .badge-green  { @apply badge bg-green-100 text-green-700; }
+  .badge-orange { @apply badge bg-orange-100 text-orange-700; }
+  .badge-red    { @apply badge bg-red-100 text-red-700; }
+
+  /* Input */
+  .input {
+    @apply w-full px-3 py-2 text-sm border border-neutral-200 rounded-md
+           bg-white focus:outline-none focus:ring-2 focus:ring-primary-500
+           focus:border-transparent placeholder-neutral-400;
+  }
+
+  /* Select */
+  .select {
+    @apply input appearance-none cursor-pointer;
+  }
+
+  /* Skeleton loader */
+  .skeleton {
+    @apply bg-neutral-200 rounded animate-pulse;
+  }
+
+  /* Sidebar item */
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
+           text-neutral-600 hover:bg-primary-50 hover:text-primary-700
+           transition-colors duration-150 cursor-pointer;
+  }
+  .sidebar-item.active {
+    @apply bg-primary-50 text-primary-700 font-semibold;
+  }
+}
+
+/* Leaflet overrides */
+.leaflet-container {
+  font-family: 'IBM Plex Sans', sans-serif !important;
+  border-radius: 0.5rem;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { @apply bg-neutral-100; }
+::-webkit-scrollbar-thumb { @apply bg-neutral-300 rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-neutral-400; }

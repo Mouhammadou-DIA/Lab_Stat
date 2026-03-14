@@ -29,6 +29,9 @@ from demandes.views import DemandeViewSet
 from marche.views import MarcheTravailViewSet
 from potentialites.views import PotentialiteViewSet
 
+from rest_framework_simplejwt.views import TokenRefreshView
+from accounts.views import CustomLoginView, MeView
+
 # ── Swagger ──────────────────────────────────────────────────────────
 schema_view = get_schema_view(
     openapi.Info(
@@ -58,9 +61,15 @@ router.register('potentialites',  PotentialiteViewSet)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
+    path('api/stats/', include('stats.urls')),
 
-    # Swagger UI
+    # Auth
+    path('api/auth/login/',   CustomLoginView.as_view(),  name='login'),
+    path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/auth/me/',      MeView.as_view(),           name='me'),
+    
+
+    # Swagger
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='swagger-ui'),
-    # ReDoc (alternative plus lisible)
     path('redoc/',   schema_view.with_ui('redoc',   cache_timeout=0), name='redoc'),
 ]
