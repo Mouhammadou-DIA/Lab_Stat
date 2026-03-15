@@ -5,7 +5,7 @@ import { TableSkeleton } from '../components/ui/Skeleton'
 import { UserPlus, Trash2, CheckCircle, XCircle } from 'lucide-react'
 import api from '../services/api'
 
-const fetchUsers = () => api.get('/auth/users/').then(r => r.data)
+const fetchUsers = () => api.get('/auth/users/').then(r => r.data?.results || r.data || [])
 
 export default function AdminPanel() {
   const queryClient = useQueryClient()
