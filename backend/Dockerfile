@@ -11,6 +11,9 @@ COPY . .
 
 RUN SECRET_KEY=build-secret python manage.py collectstatic --noinput
 
+COPY entrypoint.sh .
+RUN chmod +x entrypoint.sh
+
 EXPOSE 8000
 
-CMD sh -c "python manage.py migrate && gunicorn backend.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3"
+CMD ["./entrypoint.sh"]
