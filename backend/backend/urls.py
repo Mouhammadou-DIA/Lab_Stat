@@ -65,8 +65,10 @@ urlpatterns = [
 
     # Auth
     path('api/auth/login/',   CustomLoginView.as_view(),  name='login'),
+    path('api/auth/', include('accounts.urls')),
     path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/me/',      MeView.as_view(),           name='me'),
+
     
 
     # Swagger

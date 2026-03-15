@@ -16,7 +16,7 @@ class Etablissement(models.Model):
 
 
 class OffreFormation(models.Model):
-    id = models.IntegerField(primary_key=True)
+    id = models.AutoField(primary_key=True)
     commune = models.ForeignKey(Commune, on_delete=models.CASCADE, related_name='offres')
     etablissement = models.ForeignKey(Etablissement, on_delete=models.CASCADE, related_name='offres')
     domaine = models.ForeignKey(Domaine, on_delete=models.CASCADE, related_name='offres')

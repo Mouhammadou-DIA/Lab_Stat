@@ -15,17 +15,16 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("filepath", type=str)
+        parser.add_argument(
+            "--offset", type=int, default=0,
+            help="Ligne de départ (pour reprendre un import interrompu)"
+        )
 
     # ─────────────────────────────────────────────
     # UTILITAIRES DE BASE
     # ─────────────────────────────────────────────
 
     def normalize(self, text):
-        """
-        Normalisation de base : supprime accents, met en minuscule,
-        supprime espaces superflus.
-        Utilise pour comparer les cles (domaine, filiere, sous_filiere...).
-        """
         if pd.isna(text):
             return ""
         text = str(text).strip()
@@ -36,14 +35,12 @@ class Command(BaseCommand):
         return text
 
     def safe_str(self, value):
-        """Retourne None si NaN, sinon la valeur strippee."""
         if pd.isna(value):
             return None
         val = str(value).strip()
         return val if val else None
 
     def safe_decimal(self, value):
-        """Retourne None si NaN ou non convertible en float."""
         if pd.isna(value):
             return None
         try:
@@ -56,14 +53,13 @@ class Command(BaseCommand):
             return None
         try:
             result = pd.to_datetime(value, dayfirst=False, errors="coerce")
-            if pd.isna(result):      # ← attrape le NaT
+            if pd.isna(result):
                 return None
             return result.date()
         except Exception:
             return None
 
     def safe_int(self, value):
-        """Retourne None si NaN ou non convertible en entier."""
         if pd.isna(value):
             return None
         try:
@@ -76,10 +72,6 @@ class Command(BaseCommand):
     # ─────────────────────────────────────────────
 
     def normalize_genre(self, value):
-        """
-        FEMME / FEMININ / Féminin / F  → 'Femme'
-        HOMME / MASCULIN / M           → 'Homme'
-        """
         val = self.normalize(value)
         if val in ["femme", "feminin", "f"]:
             return "Femme"
@@ -88,16 +80,9 @@ class Command(BaseCommand):
         return None
 
     def normalize_nationalite(self, value):
-        """
-        Regroupe les ~200 variantes sales en quelques valeurs propres.
-        Les numeros, phrases, noms de villes → None.
-        """
         val = self.normalize(value)
-
         if not val or len(val) < 2:
             return None
-
-        # Rejeter les valeurs qui ne sont clairement pas des nationalites
         mots_rejetes = [
             "emploi", "eligible", "le demandeur", "avoir", "qualification",
             "ras", "nationalite", "awag", "s2n", "5", "dakar", "bambey",
@@ -109,56 +94,34 @@ class Command(BaseCommand):
                 return None
         if val.replace(" ", "").isdigit():
             return None
-
-        # Sénégalais (la grande majorité)
         if any(k in val for k in [
             "senegal", "senegai", "senegaise", "senegalis",
             "senegqlaise", "snegalaise", "snnegalaise",
             "senegalaise", "senegalais",
         ]) or val in ["sn", "sen", "s"]:
             return "Sénégalaise"
-
-        # Autres nationalités
         TABLE = {
-            "malien"        : "Malienne",
-            "malienne"      : "Malienne",
-            "guineen"       : "Guinéenne",
-            "guineenne"     : "Guinéenne",
-            "guin"          : "Guinéenne",
-            "ivoirien"      : "Ivoirienne",
-            "ivoirienne"    : "Ivoirienne",
-            "camerounais"   : "Camerounaise",
-            "camerounaise"  : "Camerounaise",
-            "beninois"      : "Béninoise",
-            "beninoise"     : "Béninoise",
-            "mauritanien"   : "Mauritanienne",
-            "mauritanienne" : "Mauritanienne",
-            "togolais"      : "Togolaise",
-            "togolaise"     : "Togolaise",
-            "tchadien"      : "Tchadienne",
-            "tchadienne"    : "Tchadienne",
-            "centrafricain" : "Centrafricaine",
-            "comorien"      : "Comorienne",
-            "comorienne"    : "Comorienne",
-            "congolais"     : "Congolaise",
-            "congolaise"    : "Congolaise",
-            "gabonais"      : "Gabonaise",
-            "gabonaise"     : "Gabonaise",
-            "nigerien"      : "Nigérienne",
-            "nigerienne"    : "Nigérienne",
-            "autre"         : "Autre",
+            "malien": "Malienne", "malienne": "Malienne",
+            "guineen": "Guinéenne", "guineenne": "Guinéenne", "guin": "Guinéenne",
+            "ivoirien": "Ivoirienne", "ivoirienne": "Ivoirienne",
+            "camerounais": "Camerounaise", "camerounaise": "Camerounaise",
+            "beninois": "Béninoise", "beninoise": "Béninoise",
+            "mauritanien": "Mauritanienne", "mauritanienne": "Mauritanienne",
+            "togolais": "Togolaise", "togolaise": "Togolaise",
+            "tchadien": "Tchadienne", "tchadienne": "Tchadienne",
+            "centrafricain": "Centrafricaine",
+            "comorien": "Comorienne", "comorienne": "Comorienne",
+            "congolais": "Congolaise", "congolaise": "Congolaise",
+            "gabonais": "Gabonaise", "gabonaise": "Gabonaise",
+            "nigerien": "Nigérienne", "nigerienne": "Nigérienne",
+            "autre": "Autre",
         }
         for cle, valeur in TABLE.items():
             if cle in val:
                 return valeur
-
-        return None  # Valeur non identifiable → None
+        return None
 
     def normalize_statut_etablissement(self, value):
-        """
-        PRIVE / Privé / 0 → 'Privé'
-        PUBLIC / Public   → 'Public'
-        """
         val = self.normalize(value)
         if val in ["prive", "0", "privé"]:
             return "Privé"
@@ -166,99 +129,61 @@ class Command(BaseCommand):
             return "Public"
         return self.safe_str(value)
 
-    def normalize_genre_acces(self, value):
-        """Normalise le genre avec capitalize simple si inconnu."""
-        val = self.normalize(value)
-        if not val:
-            return None
-        return val.capitalize()
-
     def normalize_vulnerabilite(self, value):
-        """
-        Uniformise les valeurs de vulnérabilité.
-        """
         val = self.normalize(value)
         if not val:
             return None
-
         TABLE = {
-            "aucun"                        : "Aucune",
-            "aucune"                       : "Aucune",
-            "neet"                         : "Jeunes NEET",
-            "jeunes femmes et hommes neet" : "Jeunes NEET",
-            "handicap moteur"              : "Handicap moteur",
-            "handicap visuel"              : "Handicap visuel",
-            "handicap (visuel"             : "Handicap (visuel et/ou physique)",
-            "handicap"                     : "Handicap",
-            "detenu"                       : "Détenus",
-            "ex-detenu"                    : "Ex-détenus",
-            "orphelin"                     : "Orphelins",
-            "migrant"                      : "Migrants de retour",
-            "sinistre"                     : "Sinistrés",
-            "daara"                        : "Pensionnaires des daaras",
-            "apprenti"                     : "Apprentis ateliers traditionnels",
-            "jeunes femmes meres"          : "Jeunes mères NEET",
-            "frontali"                     : "Jeunes NEET zones frontalières",
+            "aucun": "Aucune", "aucune": "Aucune",
+            "neet": "Jeunes NEET",
+            "jeunes femmes et hommes neet": "Jeunes NEET",
+            "handicap moteur": "Handicap moteur",
+            "handicap visuel": "Handicap visuel",
+            "handicap (visuel": "Handicap (visuel et/ou physique)",
+            "handicap": "Handicap",
+            "detenu": "Détenus", "ex-detenu": "Ex-détenus",
+            "orphelin": "Orphelins",
+            "migrant": "Migrants de retour",
+            "sinistre": "Sinistrés",
+            "daara": "Pensionnaires des daaras",
+            "apprenti": "Apprentis ateliers traditionnels",
+            "jeunes femmes meres": "Jeunes mères NEET",
+            "frontali": "Jeunes NEET zones frontalières",
         }
         for cle, valeur in TABLE.items():
             if cle in val:
                 return valeur
-
         return self.safe_str(value)
 
     def normalize_situation_pro(self, value):
-        """
-        Regroupe les ~13 variantes en 6 catégories propres.
-        """
         val = self.normalize(value)
         if not val:
             return None
-
-        en_emploi      = "en emploi" in val
-        sans_emploi    = "sans emploi" in val
-        avec_qualif    = "avec qualification" in val
-        sans_qualif    = "sans qualification" in val
-
-        if en_emploi and avec_qualif:
-            return "En emploi - Avec qualification"
-        if en_emploi and sans_qualif:
-            return "En emploi - Sans qualification"
-        if sans_emploi and avec_qualif:
-            return "Sans emploi - Avec qualification"
-        if sans_emploi and sans_qualif:
-            return "Sans emploi - Sans qualification"
-        if en_emploi:
-            return "En emploi"
-        if sans_emploi:
-            return "Sans emploi"
-        if avec_qualif:
-            return "Avec qualification"
-        if sans_qualif:
-            return "Sans qualification"
-
+        en_emploi   = "en emploi" in val
+        sans_emploi = "sans emploi" in val
+        avec_qualif = "avec qualification" in val
+        sans_qualif = "sans qualification" in val
+        if en_emploi and avec_qualif:   return "En emploi - Avec qualification"
+        if en_emploi and sans_qualif:   return "En emploi - Sans qualification"
+        if sans_emploi and avec_qualif: return "Sans emploi - Avec qualification"
+        if sans_emploi and sans_qualif: return "Sans emploi - Sans qualification"
+        if en_emploi:   return "En emploi"
+        if sans_emploi: return "Sans emploi"
+        if avec_qualif: return "Avec qualification"
+        if sans_qualif: return "Sans qualification"
         return self.safe_str(value)
 
     def normalize_labellisation(self, value):
-        """
-        Uniformise les niveaux de labellisation 3FPT.
-        """
         val = self.normalize(value)
         if not val:
             return None
-        if "niveau 1" in val:
-            return "Labellisé niveau 1"
-        if "niveau 2" in val:
-            return "Labellisé niveau 2"
-        if "niveau 3" in val:
-            return "Labellisé niveau 3"
-        if "processus" in val:
-            return "En processus de labellisation"
-        if "reserve" in val or "réserve" in val:
-            return "Évalué sous réserve"
-        if "non favorable" in val:
-            return "Évalué : non favorable"
-        if "hors" in val:
-            return "Hors processus"
+        if "niveau 1" in val:   return "Labellisé niveau 1"
+        if "niveau 2" in val:   return "Labellisé niveau 2"
+        if "niveau 3" in val:   return "Labellisé niveau 3"
+        if "processus" in val:  return "En processus de labellisation"
+        if "reserve" in val or "réserve" in val: return "Évalué sous réserve"
+        if "non favorable" in val: return "Évalué : non favorable"
+        if "hors" in val:       return "Hors processus"
         return self.safe_str(value)
 
     # ─────────────────────────────────────────────
@@ -268,15 +193,19 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
 
         filepath = options["filepath"]
+        offset   = options["offset"]
+
         self.stdout.write(f"Chargement du fichier : {filepath}")
-        df = pd.read_excel(filepath)
-        self.stdout.write(f"Base chargee : {len(df)} lignes")
+        df_full = pd.read_excel(filepath)
+        total   = len(df_full)
+        self.stdout.write(f"Base chargee : {total} lignes")
+
+        # ── Découpe selon l'offset ───────────────────────────────────────
+        df = df_full.iloc[offset:].reset_index(drop=True)
+        self.stdout.write(f"Démarrage à la ligne {offset} — {len(df)} lignes à traiter")
 
         # ── Chargement en memoire avec cles normalisees ──────────────────
-        domaines = {
-            self.normalize(d.nom): d
-            for d in Domaine.objects.all()
-        }
+        domaines = {self.normalize(d.nom): d for d in Domaine.objects.all()}
         filieres = {
             (self.normalize(f.nom), f.domaine_id): f
             for f in Filiere.objects.select_related("domaine").all()
@@ -285,18 +214,15 @@ class Command(BaseCommand):
             (self.normalize(sf.nom), sf.filiere_id): sf
             for sf in SousFiliere.objects.select_related("filiere").all()
         }
-        communes = {
-            c.id_commune: c
-            for c in Commune.objects.all()
-        }
+        communes = {c.id_commune: c for c in Commune.objects.all()}
 
-        success      = 0
-        errors       = []
-        created_dom  = 0
-        created_fil  = 0
-        created_sf   = 0
-        batch        = []
-        BATCH_SIZE   = 500
+        success     = 0
+        errors      = []
+        created_dom = 0
+        created_fil = 0
+        created_sf  = 0
+        batch       = []
+        BATCH_SIZE  = 500
 
         for idx, row in df.iterrows():
             try:
@@ -315,8 +241,7 @@ class Command(BaseCommand):
                             Domaine.objects.aggregate(max_id=models.Max("id_dom"))["max_id"] or 0
                         ) + 1
                         d = Domaine.objects.create(
-                            id_dom=prochain_id,
-                            nom=str(row["domaine"]).strip()
+                            id_dom=prochain_id, nom=str(row["domaine"]).strip()
                         )
                         domaines[domaine_nom] = d
                         created_dom += 1
@@ -396,10 +321,10 @@ class Command(BaseCommand):
                     Demande.objects.bulk_create(batch, ignore_conflicts=True)
                     success += len(batch)
                     batch = []
-                    self.stdout.write(f"  {success} / {len(df)} importées...")
+                    self.stdout.write(f"  {offset + success} / {total} importées...")
 
             except Exception as e:
-                errors.append(f"Ligne {idx + 2} : {str(e)}")
+                errors.append(f"Ligne {offset + idx + 2} : {str(e)}")
 
         # ── Flush du dernier batch ───────────────────────────────────────
         if batch:
