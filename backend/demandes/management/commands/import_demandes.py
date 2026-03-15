@@ -295,10 +295,11 @@ class Command(BaseCommand):
         created_dom  = 0
         created_fil  = 0
         created_sf   = 0
+        batch        = []
+        BATCH_SIZE   = 500
 
         for idx, row in df.iterrows():
             try:
-
                 # ── COMMUNES ─────────────────────────────────────────────
                 id_etab      = self.safe_int(row.get("id_commune_etablissement"))
                 id_res       = self.safe_int(row.get("id_commune_residence"))
@@ -340,7 +341,7 @@ class Command(BaseCommand):
                     filiere = filieres[filiere_key]
 
                 # ── SOUS-FILIERE ─────────────────────────────────────────
-                sous    = None
+                sous     = None
                 sous_nom = self.normalize(row.get("sous_filiere", ""))
                 if sous_nom and filiere:
                     sous_key = (sous_nom, filiere.pk)
@@ -357,20 +358,14 @@ class Command(BaseCommand):
                         created_sf += 1
                     sous = sous_filieres[sous_key]
 
-                # ── CREATION DE LA DEMANDE ────────────────────────────────
-                Demande.objects.create(
-                    # Identifiant source
+                # ── AJOUT AU BATCH ───────────────────────────────────────
+                batch.append(Demande(
                     annee_source              = self.safe_str(row.get("annee_source")),
-
-                    # Etablissement
                     sigle_etablissement       = self.safe_str(row.get("sigle_etablissement")),
                     nom_etablissement         = self.safe_str(row.get("nom_etablissement")),
-                    statut_etablissement      = self.normalize_statut_etablissement(
-                                                   row.get("statut_etablissement")),
+                    statut_etablissement      = self.normalize_statut_etablissement(row.get("statut_etablissement")),
                     adresse_etablissement     = self.safe_str(row.get("adresse_etablissement")),
                     commune_etablissement     = commune_etab,
-
-                    # Formation
                     libelle_formation         = self.safe_str(row.get("libelle_formation")),
                     type_diplome              = self.safe_str(row.get("type_diplome")),
                     duree                     = self.safe_str(row.get("duree")),
@@ -385,29 +380,33 @@ class Command(BaseCommand):
                     sous_filiere              = sous,
                     secteur                   = self.safe_str(row.get("secteur")),
                     domaine                   = domaine,
-                    labellisation             = self.normalize_labellisation(
-                                                   row.get("labellisation")),
-
-                    # Demandeur
+                    labellisation             = self.normalize_labellisation(row.get("labellisation")),
                     genre                     = self.normalize_genre(row.get("genre")),
                     date_naissance            = self.safe_date(row.get("date_naissance")),
                     nationalite               = self.normalize_nationalite(row.get("nationalite")),
-                    vulnerabilite             = self.normalize_vulnerabilite(
-                                                   row.get("vulnerabilite")),
-                    situation_professionnelle = self.normalize_situation_pro(
-                                                   row.get("situation_professionnelle")),
+                    vulnerabilite             = self.normalize_vulnerabilite(row.get("vulnerabilite")),
+                    situation_professionnelle = self.normalize_situation_pro(row.get("situation_professionnelle")),
                     dernier_diplome           = self.safe_str(row.get("dernier_diplome")),
                     annee_diplome             = self.safe_str(row.get("annee_diplome")),
-
-                    # Residence
                     commune_residence         = commune_res,
-                )
-                success += 1
+                ))
+
+                # ── INSERT par batch de 500 ──────────────────────────────
+                if len(batch) >= BATCH_SIZE:
+                    Demande.objects.bulk_create(batch, ignore_conflicts=True)
+                    success += len(batch)
+                    batch = []
+                    self.stdout.write(f"  {success} / {len(df)} importées...")
 
             except Exception as e:
                 errors.append(f"Ligne {idx + 2} : {str(e)}")
 
-        # ── RAPPORT FINAL ─────────────────────────────────────────────────
+        # ── Flush du dernier batch ───────────────────────────────────────
+        if batch:
+            Demande.objects.bulk_create(batch, ignore_conflicts=True)
+            success += len(batch)
+
+        # ── RAPPORT FINAL ────────────────────────────────────────────────
         self.stdout.write("")
         self.stdout.write("=" * 50)
         self.stdout.write(self.style.SUCCESS(f"  {success} demandes importees"))
@@ -421,7 +420,7 @@ class Command(BaseCommand):
 
         if errors:
             self.stdout.write(self.style.ERROR(f"\n{len(errors)} erreurs :"))
-            for err in errors[:20]:  # Affiche les 20 premieres
+            for err in errors[:20]:
                 self.stdout.write(self.style.ERROR(f"  {err}"))
             if len(errors) > 20:
                 self.stdout.write(self.style.ERROR(f"  ... et {len(errors) - 20} autres"))
