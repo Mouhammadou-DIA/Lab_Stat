@@ -29,6 +29,6 @@ class UserSerializer(serializers.ModelSerializer):
         password = validated_data.pop('password', None)
         user = super().create(validated_data)
         if password:
-            user.set_password(password)
+            user.set_password(password)  
             user.save()
         return user
