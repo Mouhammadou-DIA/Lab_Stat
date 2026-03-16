@@ -1,110 +1,207 @@
-import React, { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Layout } from '../components/layout/Layout'
-import { TableSkeleton } from '../components/ui/Skeleton'
-import { UserPlus, Trash2, CheckCircle, XCircle } from 'lucide-react'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { UserPlus, CheckCircle, XCircle, Users, Shield, RefreshCw } from 'lucide-react'
 import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
 
 const fetchUsers = () => api.get('/auth/users/').then(r => r.data?.results || r.data || [])
 
+function Skeleton({ w = '100%', h = 20 }) {
+  return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6, marginBottom: 8 }} />
+}
+
 export default function AdminPanel() {
   const queryClient = useQueryClient()
-  const { data: users, isLoading } = useQuery({ queryKey: ['users'], queryFn: fetchUsers })
+  const { user: me } = useAuth()
 
-  const [form, setForm] = useState({ email: '', first_name: '', last_name: '', password: '', role: 'ANALYSTE' })
-  const [error, setError] = useState(null)
+  const { data: users, isLoading, refetch } = useQuery({ queryKey: ['users'], queryFn: fetchUsers })
+
+  const [form, setForm]       = useState({ email: '', first_name: '', last_name: '', password: '', role: 'ANALYSTE' })
+  const [error, setError]     = useState(null)
   const [success, setSuccess] = useState(null)
+  const [creating, setCreating] = useState(false)
 
-  const createUser = async (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault()
-    setError(null)
-    setSuccess(null)
+    setError(null); setSuccess(null); setCreating(true)
     try {
       await api.post('/auth/users/', form)
-      setSuccess('Utilisateur créé avec succès')
+      setSuccess(`Utilisateur ${form.first_name} ${form.last_name} créé avec succès`)
       setForm({ email: '', first_name: '', last_name: '', password: '', role: 'ANALYSTE' })
       queryClient.invalidateQueries(['users'])
     } catch (err) {
-      setError(err.response?.data?.detail || JSON.stringify(err.response?.data) || 'Erreur lors de la création')
+      const d = err.response?.data
+      setError(typeof d === 'string' ? d : d?.detail || JSON.stringify(d) || 'Erreur lors de la création')
+    } finally {
+      setCreating(false)
     }
   }
 
+  const usersList  = Array.isArray(users) ? users : []
+  const admins     = usersList.filter(u => u.role === 'ADMIN')
+  const analystes  = usersList.filter(u => u.role === 'ANALYSTE')
+
   return (
-    <Layout title="Administration" subtitle="Gestion des utilisateurs">
+    <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
 
-      {/* Formulaire création */}
-      <div className="card p-6 mb-6">
-        <h3 className="text-sm font-semibold text-neutral-700 mb-4 flex items-center gap-2">
-          <UserPlus size={16} /> Créer un utilisateur
-        </h3>
-        <form onSubmit={createUser} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Prénom</label>
-            <input className="input" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} required />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Nom</label>
-            <input className="input" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} required />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Email</label>
-            <input type="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Mot de passe</label>
-            <input type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-neutral-500 mb-1">Rôle</label>
-            <select className="select" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-              <option value="ANALYSTE">Analyste</option>
-              <option value="ADMIN">Administrateur</option>
-            </select>
-          </div>
-          <div className="flex items-end">
-            <button type="submit" className="btn-primary w-full justify-center">
-              <UserPlus size={14} /> Créer
-            </button>
-          </div>
-        </form>
-        {error   && <p className="mt-3 text-sm text-red-600 bg-red-50 px-4 py-2 rounded-md">{error}</p>}
-        {success && <p className="mt-3 text-sm text-green-600 bg-green-50 px-4 py-2 rounded-md">{success}</p>}
-      </div>
-
-      {/* Liste utilisateurs */}
-      <div className="card overflow-hidden">
-        <div className="px-5 py-4 border-b border-neutral-100">
-          <h3 className="text-sm font-semibold text-neutral-700">Utilisateurs ({users?.length || 0})</h3>
+      {/* En-tête */}
+      <div style={{ background: 'linear-gradient(135deg,#1d2740 0%,#0f1a2e 100%)', border: '1px solid #2a3650', borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#fff' }}>Administration</div>
+          <div style={{ fontSize: 12, color: '#6b7a99', marginTop: 3 }}>Gestion des comptes utilisateurs de la plateforme</div>
         </div>
-        {isLoading ? <TableSkeleton rows={5} /> : (
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50 border-b border-neutral-100">
-              <tr>
-                {['Nom', 'Email', 'Rôle', 'Statut'].map(h => (
-                  <th key={h} className="text-left text-xs font-semibold text-neutral-500 px-4 py-3">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-50">
-              {(users || []).map((u, i) => (
-                <tr key={i} className="hover:bg-neutral-50">
-                  <td className="px-4 py-3 font-medium text-neutral-800">{u.first_name} {u.last_name}</td>
-                  <td className="px-4 py-3 text-neutral-600">{u.email}</td>
-                  <td className="px-4 py-3">
-                    <span className={u.role === 'ADMIN' ? 'badge badge-red' : 'badge badge-blue'}>{u.role}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {u.is_active
-                      ? <span className="flex items-center gap-1 text-green-600 text-xs"><CheckCircle size={13} /> Actif</span>
-                      : <span className="flex items-center gap-1 text-red-500 text-xs"><XCircle size={13} /> Inactif</span>
-                    }
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <span className="badge badge-warn" style={{ fontSize: 12, padding: '5px 14px' }}>
+            <Shield size={12} style={{ display: 'inline', marginRight: 4 }} />
+            Administrateur
+          </span>
+          <button onClick={() => refetch()} className="btn-secondary" style={{ padding: '7px 12px' }}>
+            <RefreshCw size={14} />
+          </button>
+        </div>
       </div>
-    </Layout>
+
+      {/* KPIs */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
+        <div className="kpi-card c-orange">
+          <div className="kpi-label">Total utilisateurs</div>
+          <div className="kpi-value">{isLoading ? '…' : usersList.length}</div>
+          <div className="kpi-sub">comptes actifs</div>
+        </div>
+        <div className="kpi-card c-red">
+          <div className="kpi-label">Administrateurs</div>
+          <div className="kpi-value">{isLoading ? '…' : admins.length}</div>
+          <div className="kpi-sub">accès complet</div>
+        </div>
+        <div className="kpi-card c-teal">
+          <div className="kpi-label">Analystes</div>
+          <div className="kpi-value">{isLoading ? '…' : analystes.length}</div>
+          <div className="kpi-sub">accès lecture</div>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: 18, alignItems: 'start' }}>
+
+        {/* Formulaire création */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title"><UserPlus size={14} />Créer un utilisateur</div>
+          </div>
+          <div className="card-body">
+            {error   && <div className="alert-box" style={{ marginBottom: 14 }}><span>⚠</span>{error}</div>}
+            {success && <div style={{ background: 'rgba(78,203,141,0.1)', border: '1px solid rgba(78,203,141,0.3)', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#4ecb8d', marginBottom: 14, display: 'flex', gap: 8 }}>
+              <CheckCircle size={14} />{success}
+            </div>}
+
+            <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Prénom *</label>
+                  <input className="input" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} required placeholder="Prénom" />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Nom *</label>
+                  <input className="input" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} required placeholder="Nom de famille" />
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Email *</label>
+                <input type="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required placeholder="prenom.nom@3fpt.sn" />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Mot de passe *</label>
+                <input type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required placeholder="Minimum 8 caractères" minLength={8} />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Rôle *</label>
+                <select className="custom-select" style={{ width: '100%', padding: '9px 12px' }} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
+                  <option value="ANALYSTE">Analyste — Accès lecture</option>
+                  <option value="ADMIN">Administrateur — Accès complet</option>
+                </select>
+              </div>
+
+              <div style={{ background: '#1d2740', borderRadius: 8, padding: '10px 12px', fontSize: 11, color: '#6b7a99', lineHeight: 1.5 }}>
+                {form.role === 'ADMIN'
+                  ? '⚠ L\'administrateur aura accès à toutes les fonctionnalités, y compris la gestion des utilisateurs.'
+                  : 'ℹ L\'analyste peut consulter toutes les données et visualisations, sans accès à l\'administration.'
+                }
+              </div>
+
+              <button type="submit" disabled={creating} className="btn-primary" style={{ width: '100%', justifyContent: 'center', opacity: creating ? 0.7 : 1 }}>
+                {creating ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <svg style={{ animation: 'spin 1s linear infinite', width: 14, height: 14 }} fill="none" viewBox="0 0 24 24">
+                      <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                    Création…
+                  </span>
+                ) : <><UserPlus size={14} /> Créer le compte</>}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Liste utilisateurs */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title"><Users size={14} />Utilisateurs ({usersList.length})</div>
+          </div>
+          {isLoading ? (
+            <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={50} />)}</div>
+          ) : usersList.length === 0 ? (
+            <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: '#6b7a99' }}>Aucun utilisateur trouvé</div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ background: '#1d2740' }}>
+                    {['Utilisateur', 'Email', 'Rôle', 'Statut'].map(h => (
+                      <th key={h} style={{ padding: '9px 16px', textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#6b7a99', fontWeight: 600, borderBottom: '1px solid #2a3650' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {usersList.map((u, i) => (
+                    <tr key={i} style={{ borderBottom: '1px solid #1d2740', transition: 'background 0.15s' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#1d2740'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <td style={{ padding: '12px 16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{ width: 32, height: 32, borderRadius: 8, background: u.role === 'ADMIN' ? 'rgba(224,92,92,0.15)' : 'rgba(61,190,170,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: u.role === 'ADMIN' ? '#e05c5c' : '#3dbeaa', flexShrink: 0 }}>
+                            {(u.first_name?.[0] || u.email?.[0] || '?').toUpperCase()}
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: u.id === me?.id ? '#e8a020' : '#d8e0f0' }}>
+                              {u.first_name} {u.last_name}
+                              {u.id === me?.id && <span style={{ fontSize: 10, color: '#6b7a99', marginLeft: 6 }}>(vous)</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: '12px 16px', fontSize: 12, color: '#6b7a99', fontFamily: 'DM Mono, monospace' }}>{u.email}</td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <span className={`badge ${u.role === 'ADMIN' ? 'badge-alert' : 'badge-teal'}`}>
+                          {u.role === 'ADMIN' ? '🛡 Admin' : '📊 Analyste'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        {u.is_active
+                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4ecb8d' }}><CheckCircle size={13} />Actif</span>
+                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#e05c5c' }}><XCircle size={13} />Inactif</span>
+                        }
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
   )
 }

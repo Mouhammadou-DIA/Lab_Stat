@@ -1,19 +1,13 @@
-import React from 'react'
-import { Sidebar } from './Sidebar'
-import { Header } from './Header'
-import { Footer } from './Footer'
+import { Outlet } from 'react-router-dom'
+import Sidebar from './Sidebar'
 
-export function Layout({ children, title, subtitle }) {
+export default function Layout() {
   return (
-    <div className="flex h-screen overflow-hidden bg-neutral-50">
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#0f1623' }}>
       <Sidebar />
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <Header title={title} subtitle={subtitle} />
-        <main className="flex-1 overflow-y-auto p-6">
-          {children}
-        </main>
-        <Footer />
-      </div>
+      <main style={{ flex: 1, overflowY: 'auto', minWidth: 0 }}>
+        <Outlet />
+      </main>
     </div>
   )
 }
