@@ -1,58 +1,44 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
 
-// ── Carte SVG Sénégal ─────────────────────────────────────────────────────────
-const SVG_REGIONS = [
-  { name:'Saint-Louis', lx:308, ly:118,
-    d:'M100,242 L96,215 L92,180 L90,146 L91,112 L95,82 L101,56 L110,34 L124,17 L148,5 L180,0 L226,0 L285,0 L348,0 L408,0 L428,0 L428,64 L431,120 L431,165 L425,204 L412,230 L394,250 L368,263 L334,271 L298,276 L264,280 L232,282 L202,282 L172,277 L145,266 L118,252 Z' },
-  { name:'Matam', lx:584, ly:163,
-    d:'M428,0 L488,0 L556,0 L620,0 L664,8 L695,23 L700,42 L700,286 L675,293 L641,299 L605,297 L568,289 L533,280 L499,271 L466,261 L448,244 L438,220 L431,188 L431,162 L428,120 L428,66 Z' },
-  { name:'Louga', lx:216, ly:315,
-    d:'M100,242 L118,252 L145,266 L172,277 L202,282 L232,282 L264,280 L298,276 L334,271 L327,296 L319,322 L309,347 L297,365 L270,371 L245,371 L219,364 L193,352 L167,340 L142,327 L118,313 L103,298 L100,280 Z' },
-  { name:'Dakar', lx:68, ly:295, sm:true,
-    d:'M53,278 L66,274 L80,271 L96,275 L100,280 L100,298 L94,315 L80,322 L65,318 L54,308 L50,292 Z' },
-  { name:'Thiès', lx:150, ly:354,
-    d:'M100,280 L103,298 L118,313 L142,327 L167,340 L193,352 L219,364 L224,383 L216,401 L205,416 L190,424 L173,427 L154,420 L135,407 L120,392 L108,375 L100,354 L97,330 L100,313 L100,298 Z' },
-  { name:'Diourbel', lx:285, ly:364,
-    d:'M245,371 L270,371 L297,365 L309,347 L319,322 L327,296 L339,318 L341,344 L336,366 L322,382 L306,394 L288,399 L268,400 L248,394 L234,383 L224,371 Z' },
-  { name:'Fatick', lx:126, ly:374, sm:true,
-    d:'M93,315 L100,315 L100,354 L108,375 L120,392 L135,407 L154,420 L173,427 L176,386 L158,382 L138,372 L118,360 L104,343 L96,326 Z' },
-  { name:'Kaolack', lx:210, ly:415, sm:true,
-    d:'M173,427 L190,424 L205,416 L216,401 L224,383 L234,383 L248,394 L250,412 L242,428 L230,440 L214,447 L198,449 L183,442 L177,430 L176,415 L176,386 L173,386 Z' },
-  { name:'Kaffrine', lx:355, ly:345,
-    d:'M327,296 L440,296 L440,385 L250,385 L248,370 L268,368 L288,364 L306,354 L320,339 L326,318 Z' },
-  { name:'Tambacounda', lx:572, ly:354,
-    d:'M440,296 L700,286 L700,440 L510,440 L510,385 L440,385 Z' },
-  { name:'Kédougou', lx:612, ly:510,
-    d:'M510,440 L700,440 L700,580 L510,580 Z' },
-  { name:'Ziguinchor', lx:113, ly:495,
-    d:'M57,415 L178,415 L178,580 L104,580 L80,566 L62,547 L54,524 L52,500 L53,474 L54,448 L56,430 Z' },
-  { name:'Sédhiou', lx:249, ly:496,
-    d:'M178,415 L320,415 L320,580 L178,580 Z' },
-  { name:'Kolda', lx:415, ly:496,
-    d:'M320,415 L510,415 L510,580 L320,580 Z' },
-]
-
-function colorNEET(v) {
-  if (!v) return '#1d2740'
-  if (v < 0.25) return '#1e5c42'
-  if (v < 0.40) return '#5c3d10'
-  return '#5c1e1e'
+// ── Tooltip composant ─────────────────────────────────────────────────────────
+function Tooltip({ text, children }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}
+      onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
+      {children}
+      {show && (
+        <div style={{
+          position: 'absolute', bottom: '120%', left: '50%', transform: 'translateX(-50%)',
+          background: '#0f1623', border: '1px solid #2a3650', borderRadius: 8,
+          padding: '8px 12px', fontSize: 11, color: '#d8e0f0', whiteSpace: 'nowrap',
+          zIndex: 1000, boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
+          maxWidth: 240, whiteSpace: 'normal', lineHeight: 1.5,
+        }}>
+          {text}
+          <div style={{ position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: '5px solid #2a3650' }} />
+        </div>
+      )}
+    </div>
+  )
 }
 
+// ── Skeleton ──────────────────────────────────────────────────────────────────
 function Skeleton({ w = '100%', h = 20 }) {
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6 }} />
 }
 
-function KpiCard({ label, value, sub, color, badge, badgeColor, loading }) {
-  return (
-    <div className={`kpi-card ${color}`}>
-      <div className="kpi-label">{label}</div>
-      {loading
-        ? <Skeleton h={34} w="70%" />
-        : <div className="kpi-value">{value ?? '—'}</div>
-      }
+// ── KPI Card ──────────────────────────────────────────────────────────────────
+function KpiCard({ label, value, sub, color, badge, badgeColor, loading, tooltip }) {
+  const content = (
+    <div className={`kpi-card ${color}`} style={{ cursor: tooltip ? 'help' : 'default' }}>
+      <div className="kpi-label" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+        {label}
+        {tooltip && <span style={{ fontSize: 10, color: '#3dbeaa', cursor: 'help' }}>ⓘ</span>}
+      </div>
+      {loading ? <Skeleton h={34} w="70%" /> : <div className="kpi-value">{value ?? '—'}</div>}
       <div className="kpi-sub">{sub}</div>
       {badge && !loading && (
         <span className="badge" style={{ background: `${badgeColor}22`, color: badgeColor, marginTop: 6, display: 'inline-block' }}>
@@ -61,271 +47,357 @@ function KpiCard({ label, value, sub, color, badge, badgeColor, loading }) {
       )}
     </div>
   )
+  if (!tooltip) return content
+  return <Tooltip text={tooltip}>{content}</Tooltip>
 }
 
+// ── Carte Leaflet ─────────────────────────────────────────────────────────────
+function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
+  const mapRef  = useRef(null)
+  const mapObj  = useRef(null)
+  const layerRef = useRef(null)
+
+  useEffect(() => {
+    if (mapObj.current) return
+    const L = window.L
+    if (!L) return
+
+    const map = L.map(mapRef.current, {
+      center: [14.5, -14.5], zoom: 6,
+      zoomControl: true, attributionControl: false,
+    })
+    mapObj.current = map
+    map.getContainer().style.background = '#0f1623'
+  }, [])
+
+  useEffect(() => {
+    const L = window.L
+    if (!L || !mapObj.current) return
+
+    fetch('/geojson/regions.geojson')
+      .then(r => r.json())
+      .then(geojson => {
+        if (layerRef.current) {
+          layerRef.current.remove()
+          layerRef.current = null
+        }
+
+        const getNEET = (regionNom) => {
+          const r = marcheParRegion.find(m =>
+            (m['commune__departement__region__nom'] || m.region || m.nom || '').toLowerCase() === regionNom.toLowerCase()
+          )
+          return r?.neet_moyen ?? r?.taux_neet ?? null
+        }
+
+        const getColor = (neet) => {
+          if (neet == null) return '#1d2740'
+          if (neet < 0.25) return '#1e5c42'
+          if (neet < 0.40) return '#5c3d10'
+          return '#5c1e1e'
+        }
+
+        const layer = L.geoJSON(geojson, {
+          style: (feature) => {
+            const nom  = feature.properties.nom || feature.properties.NAME || feature.properties.region || ''
+            const neet = getNEET(nom)
+            const isSelected = selectedRegion === nom
+            return {
+              fillColor:   isSelected ? '#e8a020' : getColor(neet),
+              fillOpacity: 0.85,
+              color:       isSelected ? '#fff' : '#0f1623',
+              weight:      isSelected ? 2.5 : 1.5,
+            }
+          },
+          onEachFeature: (feature, lyr) => {
+            const nom  = feature.properties.nom || feature.properties.NAME || feature.properties.region || ''
+            const neet = getNEET(nom)
+            const neetStr = neet != null ? `${(neet > 1 ? neet : neet * 100).toFixed(1)}%` : '—'
+            const neetColor = neet != null ? (neet > 0.4 ? '#e05c5c' : neet > 0.25 ? '#e8a020' : '#4ecb8d') : '#6b7a99'
+
+            lyr.bindTooltip(`
+              <div style="font-family:DM Sans,sans-serif;background:#161e2e;border:1px solid #2a3650;border-radius:8px;padding:10px 14px;min-width:160px">
+                <div style="font-weight:700;font-size:13px;color:#fff;margin-bottom:6px">${nom}</div>
+                <div style="font-size:11px;color:#6b7a99">Taux NEET</div>
+                <div style="font-size:18px;font-weight:700;color:${neetColor}">${neetStr}</div>
+                <div style="font-size:10px;color:#6b7a99;margin-top:4px">Cliquez pour analyser</div>
+              </div>
+            `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
+
+            lyr.on('click', () => onSelectRegion(nom))
+            lyr.on('mouseover', () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.95, weight: 2 }) })
+            lyr.on('mouseout',  () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.85, weight: 1.5 }) })
+          }
+        })
+
+        layer.addTo(mapObj.current)
+        layerRef.current = layer
+      })
+      .catch(e => console.error('GeoJSON regions:', e))
+  }, [marcheParRegion, selectedRegion])
+
+  return (
+    <>
+      <div ref={mapRef} style={{ height: 420, background: '#0f1623', borderRadius: '0 0 12px 12px' }} />
+      <style>{`
+        .leaflet-custom-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; }
+        .leaflet-tooltip-top::before { display: none !important; }
+        .leaflet-container { background: #0f1623 !important; }
+        .leaflet-control-zoom a { background: #161e2e !important; color: #d8e0f0 !important; border-color: #2a3650 !important; }
+      `}</style>
+    </>
+  )
+}
+
+// ── Composant principal ───────────────────────────────────────────────────────
 export default function Home() {
   const navigate = useNavigate()
 
-  const [kpis,       setKpis]       = useState(null)
-  const [statsNat,   setStatsNat]   = useState(null)
-  const [regions,    setRegions]    = useState([])
-  const [marche,     setMarche]     = useState([])
-  const [selected,   setSelected]   = useState(null)   // région sélectionnée
-  const [loading,    setLoading]    = useState(true)
-  const [loadingReg, setLoadingReg] = useState(false)
-  const [regionData, setRegionData] = useState(null)
+  const [kpis,         setKpis]       = useState(null)
+  const [marcheNat,    setMarcheNat]  = useState(null)
+  const [selected,     setSelected]   = useState(null)
+  const [loading,      setLoading]    = useState(true)
+  const [loadingReg,   setLoadingReg] = useState(false)
+  const [regionData,   setRegionData] = useState(null)
 
+  // Chargement national
   useEffect(() => {
-    const load = async () => {
-      try {
-        const [kpiRes, regRes, marcheRes] = await Promise.all([
-          api.get('/stats/kpis/'),
-          api.get('/regions/?page_size=100'),
-          api.get('/stats/marche/'),
-        ])
-        setKpis(kpiRes.data)
-        setRegions(regRes.data?.results || regRes.data || [])
-        setMarche(Array.isArray(marcheRes.data) ? marcheRes.data : marcheRes.data?.results || [])
-      } catch (e) {
-        console.error(e)
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
+    Promise.all([
+      api.get('/stats/kpis/'),
+      api.get('/stats/marche/'),
+    ]).then(([kRes, mRes]) => {
+      setKpis(kRes.data)
+      setMarcheNat(mRes.data)
+    }).catch(console.error).finally(() => setLoading(false))
   }, [])
 
-  const getNEETForRegion = (regionName) => {
-    const r = marche.find(m => m.region === regionName || m.nom_region === regionName)
-    return r?.taux_neet_moyen ?? r?.taux_neet ?? null
+  // NEET par région depuis par_region
+  const marcheParRegion = marcheNat?.par_region || []
+
+  const getNEETForRegion = (nom) => {
+    const r = marcheParRegion.find(m =>
+      (m['commune__departement__region__nom'] || m.region || '').toLowerCase() === nom.toLowerCase()
+    )
+    return r?.neet_moyen ?? null
   }
 
+  // Sélection région
   const handleSelectRegion = async (nom) => {
     if (selected === nom) { setSelected(null); setRegionData(null); return }
     setSelected(nom)
     setLoadingReg(true)
     try {
-      const [demRes, offRes, marcheRes] = await Promise.all([
+      const [demRes, offRes, marRes] = await Promise.all([
         api.get(`/stats/demandes/?region=${encodeURIComponent(nom)}`),
         api.get(`/stats/offres/?region=${encodeURIComponent(nom)}`),
         api.get(`/stats/marche/?region=${encodeURIComponent(nom)}`),
       ])
-      setRegionData({
-        demandes: demRes.data,
-        offres:   offRes.data,
-        marche:   marcheRes.data,
-      })
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setLoadingReg(false)
-    }
+      setRegionData({ demandes: demRes.data, offres: offRes.data, marche: marRes.data })
+    } catch (e) { console.error(e) }
+    finally { setLoadingReg(false) }
   }
 
-  const neet = selected ? getNEETForRegion(selected) : null
+  const neetRegion = selected ? getNEETForRegion(selected) : null
+  const neetPctRegion = neetRegion != null ? (neetRegion > 1 ? neetRegion : neetRegion * 100) : null
+  const neetColor = (v) => v == null ? '#6b7a99' : v > 40 ? '#e05c5c' : v > 25 ? '#e8a020' : '#4ecb8d'
+
+  // Top régions classées par NEET
+  const topRegions = [...marcheParRegion]
+    .sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0))
+    .slice(0, 8)
 
   return (
-    <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
 
-      {/* Bannière nationale */}
-      <div style={{ background: 'linear-gradient(135deg,#1d2740 0%,#0f1a2e 100%)', border: '1px solid #2a3650', borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Bannière */}
+      <div style={{ background: 'linear-gradient(135deg,#1d2740 0%,#0f1a2e 100%)', border: '1px solid #2a3650', borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#fff' }}>
             {selected ? `Région de ${selected}` : 'Vue nationale — Sénégal'}
           </div>
           <div style={{ fontSize: 12, color: '#6b7a99', marginTop: 3 }}>
-            {selected ? 'Cliquez sur le bouton pour explorer en détail' : '14 régions · 46 départements · 558 communes'}
+            {selected ? 'Sélectionnée · cliquez sur Détail pour une analyse complète' : '14 régions · 46 départements · 558 communes'}
           </div>
         </div>
         {selected && (
-          <button className="btn-primary" onClick={() => navigate(`/territoire?region=${encodeURIComponent(selected)}`)}>
-            Détail complet →
-          </button>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn-secondary" onClick={() => { setSelected(null); setRegionData(null) }}>
+              ✕ Désélectionner
+            </button>
+            <button className="btn-primary" onClick={() => navigate(`/territoire?region=${encodeURIComponent(selected)}`)}>
+              Analyser {selected} →
+            </button>
+          </div>
         )}
       </div>
 
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }}>
-        <KpiCard label="Demandes de formation" value={kpis?.total_demandes?.toLocaleString('fr')} sub="apprenants enregistrés" color="c-orange" loading={loading} />
-        <KpiCard label="Offres disponibles"    value={kpis?.total_offres?.toLocaleString('fr')}   sub="formations actives"      color="c-teal"   loading={loading} />
-        <KpiCard label="Établissements"        value={kpis?.total_etablissements?.toLocaleString('fr')} sub="centres de formation" color="c-purple" loading={loading} />
         <KpiCard
-          label="Taux NEET moyen"
-          value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
-          sub="jeunes inactifs 15–34 ans"
-          color="c-red"
-          badge={kpis?.taux_neet_moyen > 0.35 ? 'Critique' : 'Modéré'}
-          badgeColor={kpis?.taux_neet_moyen > 0.35 ? '#e05c5c' : '#e8a020'}
-          loading={loading}
+          label="Demandes" color="c-orange"
+          value={kpis?.total_demandes?.toLocaleString('fr')}
+          sub="apprenants enregistrés" loading={loading}
+          tooltip="Nombre total de demandes de formation enregistrées dans la base 3FPT"
         />
-        <KpiCard label="Communes couvertes" value={kpis?.communes_avec_offre?.toLocaleString('fr')} sub={`sur ${kpis?.total_communes || 558}`} color="c-green" loading={loading} />
+        <KpiCard
+          label="Offres" color="c-teal"
+          value={kpis?.total_offres?.toLocaleString('fr')}
+          sub="formations actives" loading={loading}
+          tooltip="Nombre d'offres de formation proposées par les établissements agréés"
+        />
+        <KpiCard
+          label="Établissements" color="c-purple"
+          value={kpis?.total_etablissements?.toLocaleString('fr')}
+          sub="centres agréés" loading={loading}
+          tooltip="Centres de formation professionnelle répertoriés par le 3FPT"
+        />
+        <KpiCard
+          label="Taux NEET moyen" color="c-red"
+          value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
+          sub="jeunes inactifs 15–34 ans" loading={loading}
+          badge={kpis?.taux_neet_moyen > 0.35 ? 'Zone critique' : 'Modéré'}
+          badgeColor={kpis?.taux_neet_moyen > 0.35 ? '#e05c5c' : '#e8a020'}
+          tooltip="NEET = Not in Education, Employment or Training. Jeunes ni en emploi, ni en formation. Indicateur clé de vulnérabilité."
+        />
+        <KpiCard
+          label="Communes couvertes" color="c-green"
+          value={kpis?.communes_avec_offre?.toLocaleString('fr')}
+          sub={`sur ${kpis?.total_communes || 558}`} loading={loading}
+          tooltip="Communes disposant d'au moins une offre de formation à proximité"
+        />
       </div>
 
-      {/* Grille principale : carte + panel */}
+      {/* Carte + panel */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
 
-        {/* Carte SVG */}
+        {/* Carte Leaflet */}
         <div className="card">
           <div className="card-header">
             <div className="card-title">
               <span className="dot d-teal" />
-              Carte des Régions — Risque NEET
+              Carte des Régions — Intensité NEET
             </div>
-            <div style={{ fontSize: 11, color: '#6b7a99' }}>Cliquez pour sélectionner</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              {[
+                { color: '#1e5c42', label: '<25%' },
+                { color: '#5c3d10', label: '25–40%' },
+                { color: '#5c1e1e', label: '>40%' },
+                { color: '#e8a020', label: 'Sélection' },
+              ].map(l => (
+                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#6b7a99' }}>
+                  <div style={{ width: 8, height: 8, background: l.color, borderRadius: 2 }} />
+                  {l.label}
+                </div>
+              ))}
+            </div>
           </div>
-          <div style={{ padding: '20px', display: 'flex', justifyContent: 'center', background: '#0f1623' }}>
-            <svg viewBox="0 0 700 580" style={{ maxWidth: '100%', height: 'auto' }} xmlns="http://www.w3.org/2000/svg">
-              {SVG_REGIONS.map(r => {
-                const neetVal = getNEETForRegion(r.name)
-                const fill = selected === r.name ? '#e8a020' : colorNEET(neetVal)
-                return (
-                  <g key={r.name} onClick={() => handleSelectRegion(r.name)} style={{ cursor: 'pointer' }}>
-                    <path
-                      d={r.d}
-                      fill={fill}
-                      stroke="#0f1623"
-                      strokeWidth={selected === r.name ? 2.5 : 1.5}
-                      opacity={selected && selected !== r.name ? 0.6 : 1}
-                      style={{ transition: 'all 0.2s' }}
-                    />
-                    <text
-                      x={r.lx} y={r.ly}
-                      textAnchor="middle" dominantBaseline="middle"
-                      style={{
-                        fontFamily: 'DM Sans, sans-serif',
-                        fontSize: r.sm ? 7.5 : 10,
-                        fill: selected === r.name ? '#000' : 'rgba(255,255,255,0.9)',
-                        fontWeight: 600,
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      {r.name}
-                    </text>
-                  </g>
-                )
-              })}
-              {/* Gambie */}
-              <rect x="57" y="385" width="453" height="30" rx="2" fill="#0a1020" stroke="#2a3650" strokeWidth="1" />
-              <text x="283" y="403" textAnchor="middle" dominantBaseline="middle"
-                style={{ fontFamily: 'DM Sans, sans-serif', fontSize: 8, fill: '#3a4a60', fontStyle: 'italic' }}>
-                — The Gambia —
-              </text>
-            </svg>
-          </div>
-          {/* Légende */}
-          <div style={{ display: 'flex', gap: 16, padding: '10px 18px', borderTop: '1px solid #2a3650', flexWrap: 'wrap' }}>
-            {[
-              { color: '#1e5c42', label: 'NEET faible (<25%)' },
-              { color: '#5c3d10', label: 'Modéré (25–40%)' },
-              { color: '#5c1e1e', label: 'Élevé (>40%)' },
-              { color: '#e8a020', label: 'Sélectionné' },
-            ].map(l => (
-              <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#6b7a99' }}>
-                <div style={{ width: 10, height: 10, background: l.color, borderRadius: 3 }} />
-                {l.label}
-              </div>
-            ))}
-          </div>
+          {loading ? (
+            <Skeleton h={420} />
+          ) : (
+            <SenegalMap
+              marcheParRegion={marcheParRegion}
+              selectedRegion={selected}
+              onSelectRegion={handleSelectRegion}
+            />
+          )}
         </div>
 
-        {/* Panel droit */}
+        {/* Panel région */}
         {!selected ? (
-          <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="card">
             <div className="card-header">
-              <div className="card-title"><span className="dot d-orange" />Sélectionnez une région</div>
+              <div className="card-title"><span className="dot d-orange" />Régions — Sélectionnez pour analyser</div>
             </div>
-            <div style={{ padding: 20, flex: 1 }}>
-              <p style={{ fontSize: 12, color: '#6b7a99', marginBottom: 16, lineHeight: 1.6 }}>
-                Cliquez sur la carte ou choisissez une région pour afficher les indicateurs détaillés.
-              </p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                {loading ? Array(14).fill(0).map((_, i) => <Skeleton key={i} h={50} />) :
-                  SVG_REGIONS.map(r => {
-                    const nv = getNEETForRegion(r.name)
-                    const nPct = nv != null ? (nv > 1 ? nv : nv * 100).toFixed(1) : '—'
-                    const nColor = nv != null ? (nv > 0.4 ? '#e05c5c' : nv > 0.25 ? '#e8a020' : '#4ecb8d') : '#6b7a99'
+            <div style={{ padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+              {loading
+                ? Array(14).fill(0).map((_, i) => <Skeleton key={i} h={52} />)
+                : marcheParRegion.length > 0
+                  ? [...marcheParRegion].sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0)).map((r, i) => {
+                    const nom  = r['commune__departement__region__nom'] || r.region || '—'
+                    const neet = r.neet_moyen
+                    const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
+                    const nc   = neetColor(nPct)
                     return (
-                      <div key={r.name} onClick={() => handleSelectRegion(r.name)}
-                        style={{ background: '#1d2740', border: '1px solid #2a3650', borderRadius: 10, padding: '10px 14px', cursor: 'pointer', transition: 'border-color 0.2s' }}
+                      <div key={i} onClick={() => handleSelectRegion(nom)}
+                        style={{ background: '#1d2740', border: '1px solid #2a3650', borderRadius: 10, padding: '10px 13px', cursor: 'pointer', transition: 'border-color 0.2s' }}
                         onMouseEnter={e => e.currentTarget.style.borderColor = '#3dbeaa'}
                         onMouseLeave={e => e.currentTarget.style.borderColor = '#2a3650'}
                       >
-                        <div style={{ fontSize: 12, fontWeight: 600, color: '#d8e0f0' }}>{r.name}</div>
-                        <div style={{ fontSize: 11, color: nColor, marginTop: 3 }}>NEET {nPct}%</div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#d8e0f0', marginBottom: 3 }}>{nom}</div>
+                        <div style={{ fontSize: 11, color: nc }}>NEET {nPct != null ? `${nPct.toFixed(1)}%` : '—'}</div>
+                        <div style={{ fontSize: 10, color: '#6b7a99' }}>{r.nb_communes || ''} communes</div>
                       </div>
                     )
                   })
-                }
-              </div>
+                  : Array(14).fill(0).map((_, i) => <Skeleton key={i} h={52} />)
+              }
             </div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
 
-            {/* Indicateurs région */}
+            {/* NEET région */}
             <div className="card">
               <div className="card-header">
                 <div className="card-title"><span className="dot d-red" />Marché du travail</div>
-                <span className="badge badge-warn">{selected}</span>
+                <Tooltip text="Indicateurs agrégés du marché du travail pour cette région">
+                  <span style={{ fontSize: 11, color: '#6b7a99', cursor: 'help' }}>ⓘ {selected}</span>
+                </Tooltip>
               </div>
               <div className="card-body">
-                {loadingReg ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <Skeleton h={20} /> <Skeleton h={20} w="80%" />
-                  </div>
-                ) : (
+                {loadingReg ? <><Skeleton h={40} /><Skeleton h={20} w="60%" style={{ marginTop: 10 }} /></> : (
                   <>
-                    {neet != null && (
-                      <>
-                        <div className="kpi-label" style={{ marginBottom: 8 }}>Taux NEET</div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 36, color: neet > 0.4 ? '#e05c5c' : neet > 0.25 ? '#e8a020' : '#4ecb8d' }}>
-                            {(neet * 100).toFixed(1)}%
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ height: 8, background: '#1d2740', borderRadius: 4, overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${Math.min(neet * 200, 100)}%`, background: neet > 0.4 ? '#e05c5c' : neet > 0.25 ? '#e8a020' : '#4ecb8d', borderRadius: 4, transition: 'width 0.6s' }} />
+                    {neetPctRegion != null && (
+                      <div style={{ marginBottom: 16 }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8 }}>
+                          <Tooltip text="Part des jeunes de 15 à 34 ans n'étant ni en emploi, ni en éducation, ni en formation">
+                            <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 40, color: neetColor(neetPctRegion), cursor: 'help' }}>
+                              {neetPctRegion.toFixed(1)}%
                             </div>
-                            <div style={{ fontSize: 11, color: '#6b7a99', marginTop: 4 }}>
-                              {neet > 0.4 ? '⚠ Zone critique — priorité d\'intervention' : neet > 0.25 ? 'Niveau modéré' : 'Niveau satisfaisant'}
-                            </div>
-                          </div>
+                          </Tooltip>
+                          <div style={{ fontSize: 12, color: '#6b7a99' }}>Taux NEET</div>
                         </div>
-                      </>
+                        <div style={{ height: 8, background: '#1d2740', borderRadius: 4, overflow: 'hidden', marginBottom: 8 }}>
+                          <div style={{ height: '100%', width: `${Math.min(neetPctRegion * 2, 100)}%`, background: neetColor(neetPctRegion), borderRadius: 4, transition: 'width 0.6s' }} />
+                        </div>
+                        {neetPctRegion > 40 && (
+                          <div className="alert-box">⚠ Zone critique — intervention prioritaire requise</div>
+                        )}
+                      </div>
                     )}
 
+                    {/* Top domaines demandés */}
                     {regionData?.demandes?.par_domaine?.slice(0, 4).map((d, i) => (
                       <div key={i} className="bar-row">
                         <div className="bar-label" title={d.domaine || d.nom}>{(d.domaine || d.nom || '').slice(0, 18)}</div>
                         <div className="bar-track">
-                          <div className="bar-fill" style={{ width: `${Math.round((d.count || d.total || 0) / (regionData.demandes.par_domaine[0]?.count || 1) * 100)}%`, background: '#6b7ff0' }} />
+                          <div className="bar-fill" style={{ width: `${Math.round((d.count || 0) / (regionData.demandes.par_domaine[0]?.count || 1) * 100)}%`, background: '#6b7ff0' }} />
                         </div>
-                        <div className="bar-num">{(d.count || d.total || 0).toLocaleString('fr')}</div>
+                        <div className="bar-num">{(d.count || 0).toLocaleString('fr')}</div>
                       </div>
                     ))}
-                    {!regionData && !loadingReg && (
-                      <div style={{ fontSize: 12, color: '#6b7a99' }}>Cliquez pour charger les données…</div>
-                    )}
                   </>
                 )}
               </div>
             </div>
 
-            {/* Offres vs Demandes */}
+            {/* Adéquation */}
             <div className="card">
               <div className="card-header">
                 <div className="card-title"><span className="dot d-green" />Adéquation offre / demande</div>
+                <Tooltip text="Rapport entre le nombre d'offres de formation disponibles et la demande exprimée">
+                  <span style={{ fontSize: 11, color: '#6b7a99', cursor: 'help' }}>ⓘ</span>
+                </Tooltip>
               </div>
               <div className="card-body">
                 {loadingReg ? <Skeleton h={80} /> : regionData ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <div style={{ textAlign: 'center', padding: 12, background: '#1d2740', borderRadius: 10 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div style={{ textAlign: 'center', padding: 14, background: '#1d2740', borderRadius: 10 }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: '#e8a020' }}>
                         {regionData.demandes?.total?.toLocaleString('fr') || '—'}
                       </div>
                       <div style={{ fontSize: 11, color: '#6b7a99', marginTop: 4 }}>Demandes</div>
                     </div>
-                    <div style={{ textAlign: 'center', padding: 12, background: '#1d2740', borderRadius: 10 }}>
+                    <div style={{ textAlign: 'center', padding: 14, background: '#1d2740', borderRadius: 10 }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: '#3dbeaa' }}>
                         {regionData.offres?.total?.toLocaleString('fr') || '—'}
                       </div>
@@ -333,76 +405,82 @@ export default function Home() {
                     </div>
                   </div>
                 ) : (
-                  <div style={{ fontSize: 12, color: '#6b7a99', textAlign: 'center', padding: 20 }}>
-                    Sélectionnez une région pour voir les données
-                  </div>
+                  <div style={{ fontSize: 12, color: '#6b7a99', textAlign: 'center', padding: 16 }}>Chargement…</div>
                 )}
               </div>
             </div>
 
             <button className="btn-primary" onClick={() => navigate(`/territoire?region=${encodeURIComponent(selected)}`)}
               style={{ width: '100%', justifyContent: 'center' }}>
-              Analyser {selected} en détail →
+              Analyse complète de {selected} →
             </button>
           </div>
         )}
       </div>
 
-      {/* Tableau top régions NEET */}
-      {!loading && marche.length > 0 && (
+      {/* Tableau classement NEET */}
+      {!loading && topRegions.length > 0 && (
         <div className="card">
           <div className="card-header">
-            <div className="card-title"><span className="dot d-red" />Classement des régions par taux NEET</div>
-            <span style={{ fontSize: 11, color: '#6b7a99' }}>Zones prioritaires d'intervention</span>
+            <div className="card-title">
+              <span className="dot d-red" />
+              Classement des régions prioritaires
+              <Tooltip text="Régions classées par taux NEET décroissant. Ce classement guide l'allocation des ressources de formation.">
+                <span style={{ fontSize: 10, color: '#3dbeaa', marginLeft: 4, cursor: 'help' }}>ⓘ</span>
+              </Tooltip>
+            </div>
+            <span style={{ fontSize: 11, color: '#6b7a99' }}>Par taux NEET décroissant</span>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: '#1d2740' }}>
-                  {['Rang', 'Région', 'Taux NEET', 'Niveau de risque', 'Action'].map(h => (
+                  {['Rang', 'Région', 'Taux NEET', 'Communes', 'Risque', 'Action'].map(h => (
                     <th key={h} style={{ padding: '9px 16px', textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#6b7a99', fontWeight: 600, borderBottom: '1px solid #2a3650' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {[...marche]
-                  .filter(m => m.taux_neet_moyen != null || m.taux_neet != null)
-                  .sort((a, b) => (b.taux_neet_moyen || b.taux_neet || 0) - (a.taux_neet_moyen || a.taux_neet || 0))
-                  .slice(0, 8)
-                  .map((m, i) => {
-                    const n = m.taux_neet_moyen || m.taux_neet || 0
-                    const nPct = n > 1 ? n : n * 100
-                    const color = nPct > 40 ? '#e05c5c' : nPct > 25 ? '#e8a020' : '#4ecb8d'
-                    const label = nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
-                    const regionNom = m.region || m.nom_region || m.nom || '—'
-                    return (
-                      <tr key={i} style={{ borderBottom: '1px solid #1d2740', transition: 'background 0.15s', cursor: 'pointer' }}
-                        onClick={() => handleSelectRegion(regionNom)}
-                        onMouseEnter={e => e.currentTarget.style.background = '#1d2740'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                      >
-                        <td style={{ padding: '10px 16px', fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#6b7a99' }}>#{i + 1}</td>
-                        <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: '#d8e0f0' }}>{regionNom}</td>
-                        <td style={{ padding: '10px 16px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div style={{ flex: 1, maxWidth: 100, height: 6, background: '#1d2740', borderRadius: 4, overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${Math.min(nPct * 2, 100)}%`, background: color, borderRadius: 4 }} />
-                            </div>
-                            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color, fontWeight: 600 }}>{nPct.toFixed(1)}%</span>
+                {topRegions.map((r, i) => {
+                  const nom  = r['commune__departement__region__nom'] || r.region || '—'
+                  const neet = r.neet_moyen
+                  const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
+                  const nc   = neetColor(nPct)
+                  const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
+                  return (
+                    <tr key={i}
+                      style={{ borderBottom: '1px solid #1d2740', cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(232,160,32,0.05)' : 'transparent' }}
+                      onClick={() => handleSelectRegion(nom)}
+                      onMouseEnter={e => e.currentTarget.style.background = '#1d2740'}
+                      onMouseLeave={e => e.currentTarget.style.background = selected === nom ? 'rgba(232,160,32,0.05)' : 'transparent'}
+                    >
+                      <td style={{ padding: '10px 16px', fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#6b7a99' }}>#{i + 1}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: '#d8e0f0' }}>{nom}</td>
+                      <td style={{ padding: '10px 16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{ width: 80, height: 6, background: '#1d2740', borderRadius: 3, overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${Math.min((nPct || 0) * 2, 100)}%`, background: nc, borderRadius: 3 }} />
                           </div>
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          <span className="badge" style={{ background: `${color}22`, color }}>{label}</span>
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          <button onClick={(e) => { e.stopPropagation(); navigate(`/territoire?region=${encodeURIComponent(regionNom)}`) }}
-                            className="btn-secondary" style={{ fontSize: 11, padding: '5px 12px' }}>
-                            Analyser →
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                          <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: nc, fontWeight: 600 }}>
+                            {nPct != null ? `${nPct.toFixed(1)}%` : '—'}
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '10px 16px', fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#6b7a99' }}>{r.nb_communes || '—'}</td>
+                      <td style={{ padding: '10px 16px' }}>
+                        <span className="badge" style={{ background: `${nc}22`, color: nc }}>{label}</span>
+                      </td>
+                      <td style={{ padding: '10px 16px' }}>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigate(`/territoire?region=${encodeURIComponent(nom)}`) }}
+                          className="btn-secondary" style={{ fontSize: 11, padding: '5px 12px' }}
+                        >
+                          Analyser →
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

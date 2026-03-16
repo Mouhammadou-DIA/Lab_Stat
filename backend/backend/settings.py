@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'drf_yasg',
     'accounts',
     'stats',
+    'django_extensions',
 ]
 
 REST_FRAMEWORK = {

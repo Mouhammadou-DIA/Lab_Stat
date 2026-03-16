@@ -56,7 +56,7 @@ class DemandesStatsView(APIView):
         if domaine:
             qs = qs.filter(domaine_id=domaine)
         if region:
-            qs = qs.filter(commune_residence__departement__region_id=region)
+            qs = qs.filter(commune_residence__departement__region__nom__iexact=region)
         if genre:
             qs = qs.filter(genre=genre)
 
@@ -202,7 +202,7 @@ class OffresStatsView(APIView):
         if produit:
             qs = qs.filter(produit=produit)
         if region:
-            qs = qs.filter(commune__departement__region_id=region)
+            qs = qs.filter(commune__departement__region__nom__iexact=region)
 
         par_domaine = list(
             qs.filter(domaine__isnull=False)
@@ -287,7 +287,7 @@ class MarcheStatsView(APIView):
 
         region = request.query_params.get('region')
         if region:
-            qs = qs.filter(commune__departement__region_id=region)
+            qs = qs.filter(commune__departement__region__nom__iexact=region)
 
         # Toutes les communes avec leurs taux
         toutes_communes = list(
@@ -367,7 +367,7 @@ class PotentialitesStatsView(APIView):
 
         region = request.query_params.get('region')
         if region:
-            qs = qs.filter(commune__departement__region_id=region)
+            qs = qs.filter(commune__departement__region__nom__iexact=region)
 
         # Toutes les potentialités
         toutes = list(
