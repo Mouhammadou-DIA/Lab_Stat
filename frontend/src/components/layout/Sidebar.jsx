@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Map, GitCompare, Settings, LogOut, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, Map, GitCompare, Settings, LogOut, ChevronRight, Shield, BarChart2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 const NAV = [
@@ -7,6 +7,17 @@ const NAV = [
   { to: '/territoire', icon: Map,             label: 'Territoire',   desc: 'Régions & Communes' },
   { to: '/matching',   icon: GitCompare,      label: 'Matching',     desc: 'Offre vs Demande' },
 ]
+
+const SIDEBAR = {
+  bg: '#ffffff',
+  border: '#e2e8f0',
+  navMuted: '#64748b',
+  navText: '#334155',
+  activeBg: 'rgba(37, 99, 235, 0.1)',
+  activeBorder: '#2563eb',
+  activeColor: '#2563eb',
+  section: '#94a3b8',
+}
 
 export default function Sidebar() {
   const { user, logout } = useAuth()
@@ -17,28 +28,22 @@ export default function Sidebar() {
   return (
     <aside style={{
       width: 220, flexShrink: 0,
-      background: '#161e2e',
-      borderRight: '1px solid #2a3650',
+      background: SIDEBAR.bg,
+      borderRight: `1px solid ${SIDEBAR.border}`,
       display: 'flex', flexDirection: 'column',
       height: '100vh', position: 'sticky', top: 0,
       overflowY: 'auto',
     }}>
-      {/* Logo */}
-      <div style={{ padding: '18px 16px 14px', borderBottom: '1px solid #2a3650' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 36, height: 36, background: '#e8a020', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, color: '#000', flexShrink: 0 }}>
-            SN
-          </div>
-          <div>
-            <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 15, color: '#fff', lineHeight: 1.2 }}>3FPT</div>
-            <div style={{ fontSize: 9, color: '#6b7a99', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Plateforme décisionnelle</div>
-          </div>
-        </div>
+      <div style={{ padding: '18px 16px 14px', borderBottom: `1px solid ${SIDEBAR.border}` }}>
+        <img
+          src="/logo.svg"
+          alt="3FPT — Fonds de Formation Professionnelle et Technique"
+          style={{ display: 'block', height: 44, width: 'auto', maxWidth: '100%' }}
+        />
       </div>
 
-      {/* Navigation */}
       <nav style={{ flex: 1, padding: '12px 10px' }}>
-        <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#3a4a60', padding: '4px 6px 10px', fontWeight: 700 }}>
+        <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: SIDEBAR.section, padding: '4px 6px 10px', fontWeight: 700 }}>
           Navigation
         </div>
         {NAV.map(({ to, icon: Icon, label, desc }) => (
@@ -47,19 +52,19 @@ export default function Sidebar() {
               display: 'flex', alignItems: 'center', gap: 10,
               padding: '9px 10px', borderRadius: 8, marginBottom: 2,
               textDecoration: 'none', cursor: 'pointer', transition: 'all 0.15s',
-              background: isActive ? 'rgba(232,160,32,0.12)' : 'transparent',
-              borderLeft: isActive ? '3px solid #e8a020' : '3px solid transparent',
-              color: isActive ? '#e8a020' : '#6b7a99',
+              background: isActive ? SIDEBAR.activeBg : 'transparent',
+              borderLeft: isActive ? `3px solid ${SIDEBAR.activeBorder}` : '3px solid transparent',
+              color: isActive ? SIDEBAR.activeColor : SIDEBAR.navMuted,
             })}
           >
             {({ isActive }) => (
               <>
-                <Icon size={16} style={{ flexShrink: 0 }} />
+                <Icon size={16} style={{ flexShrink: 0, color: isActive ? SIDEBAR.activeColor : SIDEBAR.navMuted }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, color: isActive ? '#e8a020' : '#d8e0f0' }}>{label}</div>
-                  <div style={{ fontSize: 10, color: '#6b7a99', marginTop: 1 }}>{desc}</div>
+                  <div style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, color: isActive ? SIDEBAR.activeColor : SIDEBAR.navText }}>{label}</div>
+                  <div style={{ fontSize: 10, color: SIDEBAR.navMuted, marginTop: 1 }}>{desc}</div>
                 </div>
-                {isActive && <ChevronRight size={12} style={{ flexShrink: 0, opacity: 0.7 }} />}
+                {isActive && <ChevronRight size={12} style={{ flexShrink: 0, opacity: 0.7, color: SIDEBAR.activeColor }} />}
               </>
             )}
           </NavLink>
@@ -67,8 +72,8 @@ export default function Sidebar() {
 
         {user?.role === 'ADMIN' && (
           <>
-            <div style={{ height: 1, background: '#2a3650', margin: '12px 6px 12px' }} />
-            <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#3a4a60', padding: '0 6px 10px', fontWeight: 700 }}>
+            <div style={{ height: 1, background: SIDEBAR.border, margin: '12px 6px 12px' }} />
+            <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: SIDEBAR.section, padding: '0 6px 10px', fontWeight: 700 }}>
               Administration
             </div>
             <NavLink to="/admin-panel"
@@ -76,16 +81,16 @@ export default function Sidebar() {
                 display: 'flex', alignItems: 'center', gap: 10,
                 padding: '9px 10px', borderRadius: 8, marginBottom: 2,
                 textDecoration: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                background: isActive ? 'rgba(224,92,92,0.1)' : 'transparent',
-                borderLeft: isActive ? '3px solid #e05c5c' : '3px solid transparent',
+                background: isActive ? 'rgba(225, 29, 72, 0.08)' : 'transparent',
+                borderLeft: isActive ? '3px solid #e11d48' : '3px solid transparent',
               })}
             >
               {({ isActive }) => (
                 <>
-                  <Settings size={16} style={{ flexShrink: 0, color: isActive ? '#e05c5c' : '#6b7a99' }} />
+                  <Settings size={16} style={{ flexShrink: 0, color: isActive ? '#e11d48' : SIDEBAR.navMuted }} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, color: isActive ? '#e05c5c' : '#d8e0f0' }}>Administration</div>
-                    <div style={{ fontSize: 10, color: '#6b7a99', marginTop: 1 }}>Gestion utilisateurs</div>
+                    <div style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, color: isActive ? '#e11d48' : SIDEBAR.navText }}>Administration</div>
+                    <div style={{ fontSize: 10, color: SIDEBAR.navMuted, marginTop: 1 }}>Gestion utilisateurs</div>
                   </div>
                 </>
               )}
@@ -94,29 +99,30 @@ export default function Sidebar() {
         )}
       </nav>
 
-      {/* Utilisateur connecté */}
-      <div style={{ padding: '12px 16px', borderTop: '1px solid #2a3650' }}>
+      <div style={{ padding: '12px 16px', borderTop: `1px solid ${SIDEBAR.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: user?.role === 'ADMIN' ? 'rgba(224,92,92,0.15)' : 'rgba(61,190,170,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: user?.role === 'ADMIN' ? '#e05c5c' : '#3dbeaa', flexShrink: 0 }}>
-            {(user?.first_name?.[0] || user?.email?.[0] || '?').toUpperCase()}
+          <div style={{ width: 32, height: 32, borderRadius: 8, background: user?.role === 'ADMIN' ? 'rgba(225, 29, 72, 0.12)' : 'rgba(8, 145, 178, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {user?.role === 'ADMIN'
+              ? <Shield size={15} style={{ color: '#e11d48' }} />
+              : <BarChart2 size={15} style={{ color: '#0891b2' }} />}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#d8e0f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: SIDEBAR.navText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {user?.full_name || user?.email || '—'}
             </div>
-            <div style={{ fontSize: 10, color: user?.role === 'ADMIN' ? '#e05c5c' : '#3dbeaa', marginTop: 1 }}>
-              {user?.role === 'ADMIN' ? '🛡 Administrateur' : '📊 Analyste'}
+            <div style={{ fontSize: 10, color: user?.role === 'ADMIN' ? '#e11d48' : '#0891b2', marginTop: 1, display: 'flex', alignItems: 'center', gap: 4 }}>
+              {user?.role === 'ADMIN' ? 'Administrateur' : 'Analyste'}
             </div>
           </div>
         </div>
         <button onClick={handleLogout} style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-          padding: '7px 10px', background: 'rgba(224,92,92,0.06)', border: '1px solid rgba(224,92,92,0.2)',
-          borderRadius: 8, fontSize: 12, color: '#e05c5c', cursor: 'pointer', fontFamily: 'DM Sans, sans-serif',
+          padding: '7px 10px', background: 'rgba(225, 29, 72, 0.06)', border: '1px solid rgba(225, 29, 72, 0.2)',
+          borderRadius: 8, fontSize: 12, color: '#e11d48', cursor: 'pointer', fontFamily: 'DM Sans, sans-serif',
           transition: 'all 0.2s',
         }}
-          onMouseEnter={e => e.currentTarget.style.background = 'rgba(224,92,92,0.12)'}
-          onMouseLeave={e => e.currentTarget.style.background = 'rgba(224,92,92,0.06)'}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(225, 29, 72, 0.1)' }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(225, 29, 72, 0.06)' }}
         >
           <LogOut size={13} />
           Se déconnecter

@@ -3,40 +3,41 @@
 @tailwind utilities;
 
 /*
- * Thème « portail open data » : bleus de confiance, surfaces froides,
- * accents cyan/indigo pour la donnée, états sémantiques lisibles (WCAG AA).
+ * Thème clair « portail open data » : fond neutre, cartes blanches,
+ * bleu institutionnel (sans jaune), accents cyan / indigo pour la donnée.
  */
 
 @layer base {
   :root {
-    --od-bg: #0a1628;
-    --od-bg-elevated: #0d1e35;
-    --od-surface: #102347;
-    --od-surface-2: #152a54;
-    --od-border: #1e3f6e;
-    --od-border-muted: rgba(30, 63, 110, 0.55);
-    --od-text: #e2e8f0;
-    --od-text-muted: #8ea3c4;
-    --od-heading: #f8fafc;
+    --od-bg: #f1f5f9;
+    --od-bg-elevated: #e2e8f0;
+    --od-surface: #ffffff;
+    --od-surface-2: #f8fafc;
+    --od-border: #e2e8f0;
+    --od-border-muted: rgba(148, 163, 184, 0.45);
+    --od-text: #334155;
+    --od-text-muted: #64748b;
+    --od-heading: #0f172a;
 
-    /* Primaire = action / institutionnel (proche data.gouv / catalogues CKAN) */
     --od-primary: #2563eb;
     --od-primary-hover: #3b82f6;
     --od-primary-pressed: #1d4ed8;
     --od-on-primary: #ffffff;
 
-    /* Accents jeu de données & visualisation */
     --od-data-cyan: #0891b2;
     --od-data-indigo: #6366f1;
-    --od-coral: #f43f5e;
+    --od-coral: #e11d48;
     --od-success: #059669;
-    --od-warning: #d97706;
+    /* Remplace l’ancien ambre : bleu « vigilance » pour les seuils moyens */
+    --od-moderate: #0284c7;
+    --od-kpi-amber-slot: #7c3aed;
 
-    --od-focus-ring: rgba(37, 99, 235, 0.45);
+    --od-focus-ring: rgba(37, 99, 235, 0.22);
     --od-radius: 12px;
     --od-radius-sm: 8px;
-    --od-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
-      0 12px 32px rgba(2, 12, 34, 0.45);
+    --od-shadow-card:
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 4px 20px rgba(15, 23, 42, 0.06);
   }
 
   * {
@@ -62,7 +63,6 @@
 }
 
 @layer components {
-  /* ── Cartes ──────────────────────────────────── */
   .card {
     background: var(--od-surface);
     border: 1px solid var(--od-border);
@@ -94,7 +94,6 @@
     padding: 0.875rem 1rem;
   }
 
-  /* ── KPI Card ────────────────────────────────── */
   .kpi-card {
     background: var(--od-surface);
     border: 1px solid var(--od-border);
@@ -106,8 +105,8 @@
     box-shadow: var(--od-shadow-card);
   }
   .kpi-card:hover {
-    border-color: var(--od-data-cyan);
-    box-shadow: var(--od-shadow-card), 0 0 0 1px rgba(8, 145, 178, 0.12);
+    border-color: rgba(8, 145, 178, 0.35);
+    box-shadow: var(--od-shadow-card), 0 0 0 1px rgba(8, 145, 178, 0.1);
   }
   .kpi-card::before {
     content: '';
@@ -118,8 +117,9 @@
     height: 3px;
     border-radius: var(--od-radius) var(--od-radius) 0 0;
   }
+  /* Ancienne variante « orange » : bandeau violet / primaire (évite le jaune) */
   .kpi-card.c-orange::before {
-    background: linear-gradient(90deg, var(--od-warning), #f59e0b);
+    background: linear-gradient(90deg, var(--od-kpi-amber-slot), #a78bfa);
   }
   .kpi-card.c-teal::before {
     background: linear-gradient(90deg, var(--od-data-cyan), #22d3ee);
@@ -153,7 +153,6 @@
     margin-top: 0.3125rem;
   }
 
-  /* ── Boutons ─────────────────────────────────── */
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -167,12 +166,12 @@
     border-radius: var(--od-radius-sm);
     cursor: pointer;
     transition: background 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
   }
   .btn-primary:hover {
     background: var(--od-primary-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
   }
   .btn-primary:active {
     background: var(--od-primary-pressed);
@@ -194,14 +193,13 @@
   .btn-secondary:hover {
     border-color: var(--od-data-cyan);
     color: var(--od-heading);
-    background: rgba(8, 145, 178, 0.08);
+    background: rgba(8, 145, 178, 0.06);
   }
   .btn-secondary:disabled {
     opacity: 0.4;
     cursor: not-allowed;
   }
 
-  /* ── Badges ──────────────────────────────────── */
   .badge {
     display: inline-block;
     font-size: 0.625rem;
@@ -211,27 +209,26 @@
     letter-spacing: 0.02em;
   }
   .badge-warn {
-    background: rgba(217, 119, 6, 0.16);
-    color: #fbbf24;
+    background: rgba(2, 132, 199, 0.12);
+    color: #0369a1;
   }
   .badge-ok {
-    background: rgba(5, 150, 105, 0.16);
-    color: #34d399;
+    background: rgba(5, 150, 105, 0.12);
+    color: #047857;
   }
   .badge-alert {
-    background: rgba(244, 63, 94, 0.14);
-    color: #fb7185;
+    background: rgba(225, 29, 72, 0.1);
+    color: #be123c;
   }
   .badge-purple {
-    background: rgba(99, 102, 241, 0.16);
-    color: #a5b4fc;
+    background: rgba(99, 102, 241, 0.12);
+    color: #4f46e5;
   }
   .badge-teal {
-    background: rgba(8, 145, 178, 0.16);
-    color: #22d3ee;
+    background: rgba(8, 145, 178, 0.12);
+    color: #0e7490;
   }
 
-  /* ── Dot indicateur ──────────────────────────── */
   .dot {
     width: 7px;
     height: 7px;
@@ -240,7 +237,7 @@
     flex-shrink: 0;
   }
   .d-orange {
-    background: var(--od-warning);
+    background: var(--od-kpi-amber-slot);
   }
   .d-teal {
     background: var(--od-data-cyan);
@@ -255,11 +252,10 @@
     background: var(--od-success);
   }
 
-  /* ── Inputs ──────────────────────────────────── */
   .input {
     width: 100%;
     padding: 0.5625rem 0.75rem;
-    background: var(--od-surface-2);
+    background: var(--od-surface);
     color: var(--od-heading);
     border: 1px solid var(--od-border);
     border-radius: var(--od-radius-sm);
@@ -277,7 +273,7 @@
   }
 
   .custom-select {
-    background: var(--od-surface-2);
+    background: var(--od-surface);
     color: var(--od-text);
     border: 1px solid var(--od-border);
     border-radius: var(--od-radius-sm);
@@ -286,7 +282,7 @@
     font-size: 0.75rem;
     appearance: none;
     cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238ea3c4' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 8px center;
     outline: none;
@@ -297,7 +293,6 @@
     box-shadow: 0 0 0 3px var(--od-focus-ring);
   }
 
-  /* ── Bar chart horizontal ────────────────────── */
   .bar-row {
     display: flex;
     align-items: center;
@@ -336,12 +331,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── Skeleton ────────────────────────────────── */
   .skeleton {
     background: linear-gradient(
       90deg,
       var(--od-surface-2) 20%,
-      rgba(37, 99, 235, 0.12) 50%,
+      rgba(37, 99, 235, 0.08) 50%,
       var(--od-surface-2) 80%
     );
     background-size: 200% 100%;
@@ -357,7 +351,6 @@
     }
   }
 
-  /* ── Sidebar items (classe utilitaire pages) ─ */
   .sidebar-item {
     display: flex;
     align-items: center;
@@ -375,11 +368,10 @@
     color: var(--od-text);
   }
   .sidebar-item.active {
-    background: rgba(37, 99, 235, 0.15);
-    color: #93c5fd;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--od-primary);
   }
 
-  /* ── Fade animation ──────────────────────────── */
   .fade-in {
     animation: fadeIn 0.35s ease;
   }
@@ -394,14 +386,13 @@
     }
   }
 
-  /* ── Alert box ───────────────────────────────── */
   .alert-box {
-    background: rgba(244, 63, 94, 0.08);
-    border: 1px solid rgba(244, 63, 94, 0.28);
+    background: rgba(225, 29, 72, 0.06);
+    border: 1px solid rgba(225, 29, 72, 0.22);
     border-radius: var(--od-radius-sm);
     padding: 0.5625rem 0.8125rem;
     font-size: 0.75rem;
-    color: #fda4af;
+    color: #be123c;
     margin-bottom: 0.625rem;
     display: flex;
     gap: 0.4375rem;
@@ -409,17 +400,15 @@
   }
 }
 
-/* ── Leaflet overrides ───────────────────────── */
 .leaflet-container {
   background: var(--od-bg-elevated) !important;
   font-family: 'DM Sans', system-ui, sans-serif !important;
   border-radius: 0 0 var(--od-radius) var(--od-radius);
 }
 .leaflet-tile {
-  filter: brightness(0.58) saturate(0.45) hue-rotate(2deg);
+  filter: brightness(1.02) saturate(0.95);
 }
 
-/* ── Scrollbar ────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -428,9 +417,9 @@
   background: var(--od-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--od-border);
+  background: #cbd5e1;
   border-radius: 6px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2d5588;
+  background: #94a3b8;
 }

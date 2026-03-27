@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { UserPlus, CheckCircle, XCircle, Users, Shield, RefreshCw } from 'lucide-react'
+import { UserPlus, CheckCircle, XCircle, Users, Shield, RefreshCw, AlertTriangle, Info, BarChart2 } from 'lucide-react'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
@@ -45,10 +45,10 @@ export default function AdminPanel() {
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
 
       {/* En-tête */}
-      <div style={{ background: 'linear-gradient(135deg,#1d2740 0%,#0f1a2e 100%)', border: '1px solid #2a3650', borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: 'linear-gradient(135deg,#ffffff 0%,#f8fafc 100%)', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(15,23,42,0.06)', borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#fff' }}>Administration</div>
-          <div style={{ fontSize: 12, color: '#6b7a99', marginTop: 3 }}>Gestion des comptes utilisateurs de la plateforme</div>
+          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#0f172a' }}>Administration</div>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>Gestion des comptes utilisateurs de la plateforme</div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <span className="badge badge-warn" style={{ fontSize: 12, padding: '5px 14px' }}>
@@ -88,7 +88,7 @@ export default function AdminPanel() {
             <div className="card-title"><UserPlus size={14} />Créer un utilisateur</div>
           </div>
           <div className="card-body">
-            {error   && <div className="alert-box" style={{ marginBottom: 14 }}><span>⚠</span>{error}</div>}
+            {error   && <div className="alert-box" style={{ marginBottom: 14 }}><AlertTriangle size={16} style={{ flexShrink: 0 }} />{error}</div>}
             {success && <div style={{ background: 'rgba(78,203,141,0.1)', border: '1px solid rgba(78,203,141,0.3)', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#4ecb8d', marginBottom: 14, display: 'flex', gap: 8 }}>
               <CheckCircle size={14} />{success}
             </div>}
@@ -96,34 +96,34 @@ export default function AdminPanel() {
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Prénom *</label>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Prénom *</label>
                   <input className="input" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} required placeholder="Prénom" />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Nom *</label>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Nom *</label>
                   <input className="input" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} required placeholder="Nom de famille" />
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Email *</label>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Email *</label>
                 <input type="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required placeholder="prenom.nom@3fpt.sn" />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Mot de passe *</label>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Mot de passe *</label>
                 <input type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required placeholder="Minimum 8 caractères" minLength={8} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#6b7a99', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Rôle *</label>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Rôle *</label>
                 <select className="custom-select" style={{ width: '100%', padding: '9px 12px' }} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
                   <option value="ANALYSTE">Analyste — Accès lecture</option>
                   <option value="ADMIN">Administrateur — Accès complet</option>
                 </select>
               </div>
 
-              <div style={{ background: '#1d2740', borderRadius: 8, padding: '10px 12px', fontSize: 11, color: '#6b7a99', lineHeight: 1.5 }}>
+              <div style={{ background: '#f8fafc', borderRadius: 8, padding: '10px 12px', fontSize: 11, color: '#64748b', lineHeight: 1.5, border: '1px solid #e2e8f0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 {form.role === 'ADMIN'
-                  ? '⚠ L\'administrateur aura accès à toutes les fonctionnalités, y compris la gestion des utilisateurs.'
-                  : 'ℹ L\'analyste peut consulter toutes les données et visualisations, sans accès à l\'administration.'
+                  ? <><AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2, color: '#d97706' }} /><span>L&apos;administrateur aura accès à toutes les fonctionnalités, y compris la gestion des utilisateurs.</span></>
+                  : <><Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#2563eb' }} /><span>L&apos;analyste peut consulter toutes les données et visualisations, sans accès à l&apos;administration.</span></>
                 }
               </div>
 
@@ -150,21 +150,21 @@ export default function AdminPanel() {
           {isLoading ? (
             <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={50} />)}</div>
           ) : usersList.length === 0 ? (
-            <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: '#6b7a99' }}>Aucun utilisateur trouvé</div>
+            <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: '#64748b' }}>Aucun utilisateur trouvé</div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: '#1d2740' }}>
+                  <tr style={{ background: '#f8fafc' }}>
                     {['Utilisateur', 'Email', 'Rôle', 'Statut'].map(h => (
-                      <th key={h} style={{ padding: '9px 16px', textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#6b7a99', fontWeight: 600, borderBottom: '1px solid #2a3650' }}>{h}</th>
+                      <th key={h} style={{ padding: '9px 16px', textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {usersList.map((u, i) => (
-                    <tr key={i} style={{ borderBottom: '1px solid #1d2740', transition: 'background 0.15s' }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#1d2740'}
+                    <tr key={i} style={{ borderBottom: '1px solid #e2e8f0', transition: 'background 0.15s' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
                       <td style={{ padding: '12px 16px' }}>
@@ -173,17 +173,19 @@ export default function AdminPanel() {
                             {(u.first_name?.[0] || u.email?.[0] || '?').toUpperCase()}
                           </div>
                           <div>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: u.id === me?.id ? '#e8a020' : '#d8e0f0' }}>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: u.id === me?.id ? '#2563eb' : '#0f172a' }}>
                               {u.first_name} {u.last_name}
-                              {u.id === me?.id && <span style={{ fontSize: 10, color: '#6b7a99', marginLeft: 6 }}>(vous)</span>}
+                              {u.id === me?.id && <span style={{ fontSize: 10, color: '#64748b', marginLeft: 6 }}>(vous)</span>}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: 12, color: '#6b7a99', fontFamily: 'DM Mono, monospace' }}>{u.email}</td>
+                      <td style={{ padding: '12px 16px', fontSize: 12, color: '#64748b', fontFamily: 'DM Mono, monospace' }}>{u.email}</td>
                       <td style={{ padding: '12px 16px' }}>
                         <span className={`badge ${u.role === 'ADMIN' ? 'badge-alert' : 'badge-teal'}`}>
-                          {u.role === 'ADMIN' ? '🛡 Admin' : '📊 Analyste'}
+                          {u.role === 'ADMIN'
+                            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Shield size={12} /> Admin</span>
+                            : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><BarChart2 size={12} /> Analyste</span>}
                         </span>
                       </td>
                       <td style={{ padding: '12px 16px' }}>

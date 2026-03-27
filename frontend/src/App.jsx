@@ -15,12 +15,10 @@ export default function App() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0f1623', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 20 }}>
-        <div style={{ width: 44, height: 44, background: '#e8a020', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 15, color: '#000', animation: 'pulse 1.5s infinite' }}>
-          SN
-        </div>
-        <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 16, color: '#6b7a99' }}>Chargement…</div>
-        <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }`}</style>
+      <div style={{ minHeight: '100vh', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 20 }}>
+        <img src="/logo.svg" alt="" width={56} height={56} style={{ animation: 'pulse 1.5s infinite' }} />
+        <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 16, color: '#64748b' }}>Chargement…</div>
+        <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }`}</style>
       </div>
     )
   }

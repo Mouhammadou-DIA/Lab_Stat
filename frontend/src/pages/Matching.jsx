@@ -1,5 +1,17 @@
 import { useState, useEffect } from 'react'
+import { TrendingDown, ArrowDownUp, Check, Crosshair } from 'lucide-react'
 import api from '../services/api'
+
+const M = {
+  muted: '#64748b',
+  text: '#334155',
+  heading: '#0f172a',
+  border: '#e2e8f0',
+  slab: '#f8fafc',
+  track: '#e2e8f0',
+  primary: '#2563eb',
+  cyan: '#0891b2',
+}
 
 function Skeleton({ w = '100%', h = 20 }) {
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6 }} />
@@ -38,20 +50,20 @@ export default function Matching() {
   const filtered = filter === 'all' ? allItems : allItems.filter(i => i.type === filter)
 
   const typeConfig = {
-    gap:      { label: 'Déficit',    color: '#e05c5c', bg: 'rgba(224,92,92,0.1)',    icon: '↓', badge: 'badge-alert', desc: 'Demande > Offre' },
-    tension:  { label: 'Tension',    color: '#e8a020', bg: 'rgba(232,160,32,0.1)',   icon: '↕', badge: 'badge-warn',  desc: 'Déséquilibre' },
-    adequate: { label: 'Adéquat',    color: '#4ecb8d', bg: 'rgba(78,203,141,0.1)',   icon: '✓', badge: 'badge-ok',   desc: 'Équilibré' },
+    gap:      { label: 'Déficit',    color: '#e11d48', bg: 'rgba(225,29,72,0.08)',   Icon: TrendingDown, badge: 'badge-alert', desc: 'Demande > Offre' },
+    tension:  { label: 'Tension',    color: '#0284c7', bg: 'rgba(2,132,199,0.1)',    Icon: ArrowDownUp,  badge: 'badge-warn',  desc: 'Déséquilibre' },
+    adequate: { label: 'Adéquat',    color: '#059669', bg: 'rgba(5,150,105,0.1)',    Icon: Check,         badge: 'badge-ok',   desc: 'Équilibré' },
   }
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
 
       {/* En-tête */}
-      <div style={{ background: 'linear-gradient(135deg,#1d2740 0%,#0f1a2e 100%)', border: '1px solid #2a3650', borderRadius: 12, padding: '16px 22px' }}>
+      <div style={{ background: 'linear-gradient(135deg,#ffffff 0%,#f8fafc 100%)', border: `1px solid ${M.border}`, borderRadius: 12, padding: '16px 22px', boxShadow: '0 1px 3px rgba(15,23,42,0.06)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#fff' }}>Matching Formation — Emploi</div>
-            <div style={{ fontSize: 12, color: '#6b7a99', marginTop: 3 }}>Analyse de l'adéquation entre l'offre de formation et la demande par filière</div>
+            <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: M.heading }}>Matching Formation — Emploi</div>
+            <div style={{ fontSize: 12, color: M.muted, marginTop: 3 }}>Analyse de l'adéquation entre l'offre de formation et la demande par filière</div>
           </div>
           <select className="custom-select" value={region} onChange={e => setRegion(e.target.value)} style={{ fontSize: 13, padding: '8px 32px 8px 14px' }}>
             <option value="">Tout le Sénégal</option>
@@ -63,10 +75,10 @@ export default function Matching() {
       {/* Résumé KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
         {[
-          { label: 'Score adéquation global', value: data?.score_adequation != null ? `${data.score_adequation}%` : '—', color: '#e8a020', sub: 'filières demandes couvertes' },
-          { label: 'Filières en déficit', value: gaps.length, color: '#e05c5c', sub: 'demande > offre disponible' },
-          { label: 'Filières en tension', value: tensions.length, color: '#e8a020', sub: 'déséquilibre notable' },
-          { label: 'Filières adéquates', value: adequate.length, color: '#4ecb8d', sub: 'offre satisfait la demande' },
+          { label: 'Score adéquation global', value: data?.score_adequation != null ? `${data.score_adequation}%` : '—', color: M.primary, sub: 'filières demandes couvertes' },
+          { label: 'Filières en déficit', value: gaps.length, color: '#e11d48', sub: 'demande > offre disponible' },
+          { label: 'Filières en tension', value: tensions.length, color: '#0284c7', sub: 'déséquilibre notable' },
+          { label: 'Filières adéquates', value: adequate.length, color: '#059669', sub: 'offre satisfait la demande' },
         ].map((k, i) => (
           <div key={i} className="kpi-card" style={{ borderTop: `3px solid ${k.color}` }}>
             <div className="kpi-label">{k.label}</div>
@@ -83,16 +95,16 @@ export default function Matching() {
         <div className="card">
           <div className="card-header">
             <div className="card-title"><span className="dot d-green" />Score d'adéquation global</div>
-            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: data.score_adequation >= 70 ? '#4ecb8d' : data.score_adequation >= 40 ? '#e8a020' : '#e05c5c', fontWeight: 700 }}>
+            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: data.score_adequation >= 70 ? '#059669' : data.score_adequation >= 40 ? '#0284c7' : '#e11d48', fontWeight: 700 }}>
               {data.score_adequation}%
             </span>
           </div>
           <div className="card-body">
-            <div style={{ height: 14, background: '#1d2740', borderRadius: 8, overflow: 'hidden', marginBottom: 12 }}>
+            <div style={{ height: 14, background: M.track, borderRadius: 8, overflow: 'hidden', marginBottom: 12 }}>
               <div style={{
                 height: '100%',
                 width: `${data.score_adequation}%`,
-                background: `linear-gradient(90deg, #e05c5c ${100 - data.score_adequation}%, #e8a020 60%, #4ecb8d)`,
+                background: `linear-gradient(90deg, #e11d48 0%, #0284c7 45%, #059669 100%)`,
                 borderRadius: 8,
                 transition: 'width 0.8s ease',
               }} />
@@ -104,7 +116,7 @@ export default function Matching() {
                     {type === 'gap' ? gaps.length : type === 'tension' ? tensions.length : adequate.length}
                   </div>
                   <div style={{ fontSize: 11, color: cfg.color, fontWeight: 600, marginTop: 2 }}>{cfg.label}s</div>
-                  <div style={{ fontSize: 10, color: '#6b7a99', marginTop: 2 }}>{cfg.desc}</div>
+                  <div style={{ fontSize: 10, color: M.muted, marginTop: 2 }}>{cfg.desc}</div>
                 </div>
               ))}
             </div>
@@ -114,7 +126,7 @@ export default function Matching() {
 
       {/* Filtres */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 12, color: '#6b7a99' }}>Afficher :</span>
+        <span style={{ fontSize: 12, color: M.muted }}>Afficher :</span>
         {[
           { val: 'all',      label: 'Tout' },
           { val: 'gap',      label: 'Déficits' },
@@ -124,16 +136,16 @@ export default function Matching() {
           <button key={f.val} onClick={() => setFilter(f.val)}
             style={{
               padding: '6px 16px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid',
-              borderColor: filter === f.val ? '#e8a020' : '#2a3650',
-              background: filter === f.val ? 'rgba(232,160,32,0.12)' : '#1d2740',
-              color: filter === f.val ? '#e8a020' : '#6b7a99',
+              borderColor: filter === f.val ? M.primary : M.border,
+              background: filter === f.val ? 'rgba(37, 99, 235, 0.1)' : M.slab,
+              color: filter === f.val ? M.primary : M.muted,
               transition: 'all 0.2s',
             }}
           >
             {f.label}
           </button>
         ))}
-        <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 11, color: '#6b7a99', marginLeft: 'auto' }}>
+        <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 11, color: M.muted, marginLeft: 'auto' }}>
           {filtered.length} filière{filtered.length > 1 ? 's' : ''}
         </span>
       </div>
@@ -146,38 +158,39 @@ export default function Matching() {
         {loading ? (
           <div style={{ padding: 20 }}>{Array(6).fill(0).map((_, i) => <Skeleton key={i} h={42} style={{ marginBottom: 8 }} />)}</div>
         ) : filtered.length === 0 ? (
-          <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: '#6b7a99' }}>
+          <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: M.muted }}>
             Aucune donnée disponible. L'endpoint /api/stats/matching/ doit être configuré.
           </div>
         ) : (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1.5fr', padding: '8px 18px', background: '#1d2740', borderBottom: '1px solid #2a3650' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1.5fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
               {['Filière / Domaine', 'Demande', 'Offre', 'Ratio', 'Statut'].map(h => (
-                <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#6b7a99', fontWeight: 600 }}>{h}</div>
+                <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
               ))}
             </div>
             {filtered.map((item, i) => {
               const cfg   = typeConfig[item.type]
+              const IconC = cfg.Icon
               const ratio = item.offre && item.demande ? (item.offre / item.demande * 100).toFixed(0) : null
               return (
-                <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1.5fr', padding: '12px 18px', borderBottom: '1px solid #1d2740', transition: 'background 0.15s', alignItems: 'center' }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#1d2740'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1.5fr', padding: '12px 18px', borderBottom: `1px solid ${M.border}`, transition: 'background 0.15s', alignItems: 'center' }}
+                  onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
                 >
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 500, color: '#d8e0f0' }}>{item.filiere || item.domaine || '—'}</div>
-                    {item.domaine && item.filiere && <div style={{ fontSize: 11, color: '#6b7a99', marginTop: 2 }}>{item.domaine}</div>}
+                    <div style={{ fontSize: 13, fontWeight: 500, color: M.heading }}>{item.filiere || item.domaine || '—'}</div>
+                    {item.domaine && item.filiere && <div style={{ fontSize: 11, color: M.muted, marginTop: 2 }}>{item.domaine}</div>}
                   </div>
-                  <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#e8a020', fontWeight: 600 }}>
+                  <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>
                     {item.demande?.toLocaleString('fr') ?? '—'}
                   </div>
-                  <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#3dbeaa', fontWeight: 600 }}>
+                  <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: M.cyan, fontWeight: 600 }}>
                     {item.offre?.toLocaleString('fr') ?? '—'}
                   </div>
                   <div>
                     {ratio != null && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ flex: 1, height: 6, background: '#0f1623', borderRadius: 4, overflow: 'hidden', maxWidth: 60 }}>
+                        <div style={{ flex: 1, height: 6, background: M.track, borderRadius: 4, overflow: 'hidden', maxWidth: 60 }}>
                           <div style={{ height: '100%', width: `${Math.min(parseInt(ratio), 100)}%`, background: cfg.color, borderRadius: 4 }} />
                         </div>
                         <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 11, color: cfg.color }}>{ratio}%</span>
@@ -185,10 +198,10 @@ export default function Matching() {
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 14 }}>{cfg.icon}</span>
+                    <IconC size={16} style={{ color: cfg.color, flexShrink: 0 }} />
                     <div>
                       <span className={`badge ${cfg.badge}`}>{cfg.label}</span>
-                      <div style={{ fontSize: 10, color: '#6b7a99', marginTop: 2 }}>{cfg.desc}</div>
+                      <div style={{ fontSize: 10, color: M.muted, marginTop: 2 }}>{cfg.desc}</div>
                     </div>
                   </div>
                 </div>
@@ -207,13 +220,13 @@ export default function Matching() {
           <div className="card-body">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               {gaps.slice(0, 4).map((g, i) => (
-                <div key={i} style={{ background: 'rgba(224,92,92,0.06)', border: '1px solid rgba(224,92,92,0.2)', borderRadius: 10, padding: '12px 14px' }}>
+                <div key={i} style={{ background: 'rgba(225,29,72,0.06)', border: '1px solid rgba(225,29,72,0.18)', borderRadius: 10, padding: '12px 14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span style={{ fontSize: 16 }}>🎯</span>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#d8e0f0' }}>{g.filiere || g.domaine}</div>
+                    <Crosshair size={18} style={{ color: '#e11d48', flexShrink: 0 }} />
+                    <div style={{ fontSize: 12, fontWeight: 600, color: M.heading }}>{g.filiere || g.domaine}</div>
                   </div>
-                  <div style={{ fontSize: 11, color: '#6b7a99', lineHeight: 1.5 }}>
-                    Déficit de <span style={{ color: '#e05c5c', fontWeight: 600 }}>{((g.demande || 0) - (g.offre || 0)).toLocaleString('fr')}</span> places.
+                  <div style={{ fontSize: 11, color: M.muted, lineHeight: 1.5 }}>
+                    Déficit de <span style={{ color: '#e11d48', fontWeight: 600 }}>{((g.demande || 0) - (g.offre || 0)).toLocaleString('fr')}</span> places.
                     Ouvrir de nouvelles offres dans cette filière.
                   </div>
                 </div>
