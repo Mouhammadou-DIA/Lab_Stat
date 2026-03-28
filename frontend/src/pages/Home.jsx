@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Info, X, ChevronRight } from 'lucide-react'
 import api from '../services/api'
-import regionsGeoJson from '../../public/geojson/regions.geojson'
+import regionsGeoJson from '../data/regions.json'
 
 const C = {
   muted: '#64748b',

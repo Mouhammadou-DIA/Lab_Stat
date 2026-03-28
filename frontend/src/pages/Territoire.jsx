@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Info, ArrowLeft, Check } from 'lucide-react'
 import api from '../services/api'
-import deptsGeoJson from '../../public/geojson/departements.geojson'
+import deptsGeoJson from '../data/departements.json'
 
 const C = {
   muted: '#64748b',

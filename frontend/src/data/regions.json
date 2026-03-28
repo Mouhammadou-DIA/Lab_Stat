@@ -1,0 +1,229 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -17.43991782,
+          14.67590253
+        ]
+      },
+      "properties": {
+        "name": "Dakar",
+        "niveau": "region",
+        "nb_departements": 5,
+        "nb_communes": 55
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.23205025,
+          14.65426807
+        ]
+      },
+      "properties": {
+        "name": "Diourbel",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 40
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.4204366,
+          14.33515046
+        ]
+      },
+      "properties": {
+        "name": "Fatick",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 40
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -15.54347243,
+          14.10126908
+        ]
+      },
+      "properties": {
+        "name": "Kaffrine",
+        "niveau": "region",
+        "nb_departements": 4,
+        "nb_communes": 33
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.07669464,
+          14.14279836
+        ]
+      },
+      "properties": {
+        "name": "Kaolack",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 41
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -12.19141656,
+          12.56083678
+        ]
+      },
+      "properties": {
+        "name": "Kédougou",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 19
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -14.93958782,
+          12.89204314
+        ]
+      },
+      "properties": {
+        "name": "Kolda",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 40
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.22654298,
+          15.62087126
+        ]
+      },
+      "properties": {
+        "name": "Louga",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 57
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -13.26347183,
+          15.65372286
+        ]
+      },
+      "properties": {
+        "name": "Matam",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 26
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.49810779,
+          16.02568425
+        ]
+      },
+      "properties": {
+        "name": "Saint-Louis",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 38
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -15.55725681,
+          12.70556191
+        ]
+      },
+      "properties": {
+        "name": "Sédhiou",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 43
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -13.67425168,
+          13.7736936
+        ]
+      },
+      "properties": {
+        "name": "Tambacounda",
+        "niveau": "region",
+        "nb_departements": 4,
+        "nb_communes": 46
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.9303404,
+          14.7937508
+        ]
+      },
+      "properties": {
+        "name": "Thiès",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 50
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.27492727,
+          12.5651738
+        ]
+      },
+      "properties": {
+        "name": "Ziguinchor",
+        "niveau": "region",
+        "nb_departements": 3,
+        "nb_communes": 30
+      }
+    }
+  ]
+}
