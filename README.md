@@ -1,99 +1,102 @@
-# Lab_Stat — Plateforme Décisionnelle 3FPT Sénégal
+# Plateforme Décisionnelle 3FPT — Sénégal
 
-Plateforme web de visualisation et d'analyse statistique des données de formation professionnelle au Sénégal (offres, demandes, marché du travail, potentialités locales).
-
-- **Frontend** : https://lab-stat.onrender.com
-- **Backend / API** : https://lab-stat.up.railway.app
-- **Documentation Swagger** : https://lab-stat.up.railway.app/swagger/
-- **Documentation ReDoc** : https://lab-stat.up.railway.app/redoc/
+Dashboard analytique pour le **Fonds de Financement de la Formation Professionnelle et Technique (3FPT)** du Sénégal. Analyse territoriale, matching formation-emploi et suivi des indicateurs NEET à l'échelle nationale, régionale et communale.
 
 ---
 
 ## Stack technique
 
-| Couche | Technologies |
+| Couche | Technologie |
 |--------|-------------|
-| Frontend | React 18, Vite, Tailwind CSS, ECharts, Leaflet, React Query, i18next |
-| Backend | Django 5, Django REST Framework, SimpleJWT, drf-yasg |
-| Base de données | PostgreSQL (production), SQLite (développement) |
-| Déploiement | Render (frontend), Railway (backend) |
+| Backend API | Django 5 + Django REST Framework |
+| Base de données | PostgreSQL (Neon) / SQLite (dev local) |
+| Authentification | SimpleJWT (Bearer tokens) |
+| Frontend | React 18 + Vite |
+| Cartes | Leaflet 1.9 + CartoDB tiles + GeoJSON Points |
+| Déploiement backend | Railway (Gunicorn) |
+| Déploiement frontend | Vercel |
 
 ---
 
-## Structure du projet
+## Architecture
 
 ```
 Lab_Stat/
-├── backend/          # API Django REST
-│   ├── accounts/     # Authentification JWT & gestion des utilisateurs
-│   ├── localites/    # Régions, départements, communes
-│   ├── domaines/     # Domaines, filières, sous-filières
-│   ├── offres/       # Établissements & offres de formation
-│   ├── demandes/     # Demandes de formation
-│   ├── marche/       # Données marché du travail (taux NEET, emploi)
-│   ├── potentialites/# Potentialités économiques par commune
-│   ├── stats/        # Endpoints analytiques agrégés
-│   └── data/         # Fichiers source Excel pour import
-└── frontend/         # Application React
+├── backend/
+│   ├── accounts/          # Authentification JWT, modèle User (ADMIN / ANALYSTE)
+│   ├── localites/         # Régions (14), Départements (46), Communes (558)
+│   ├── domaines/          # Domaines, Filières, Sous-filières
+│   ├── demandes/          # Demandes de formation (100 478 enregistrements)
+│   ├── offres/            # Offres de formation + Établissements
+│   ├── marche/            # Marché du travail — taux NEET et emploi par commune
+│   ├── potentialites/     # Potentialités économiques par commune
+│   ├── recrutement/       # Besoins en recrutement déclarés par les entreprises
+│   ├── stats/             # Endpoints analytiques agrégés (KPIs, matching, etc.)
+│   └── backend/           # Settings, URLs, WSGI
+└── frontend/
     ├── src/
-    │   ├── pages/    # Vues principales (Home, Offres, Demandes, Marché, etc.)
-    │   ├── components/ # Charts, Maps, UI
-    │   ├── services/ # Appels API, auth, export
-    │   └── hooks/    # useApi, useFilters
+    │   ├── pages/
+    │   │   ├── Home.jsx        # Vue nationale + carte régions colorée par NEET
+    │   │   ├── Territoire.jsx  # Drill-down région → département → commune
+    │   │   ├── Matching.jsx    # Matching offres/demandes + besoins recrutement
+    │   │   ├── Login.jsx
+    │   │   └── AdminPanel.jsx
+    │   ├── components/layout/  # Sidebar, Header, Layout, Footer
+    │   ├── context/            # AuthContext (gestion JWT + refresh)
+    │   └── services/api.js     # Axios avec intercepteur token automatique
     └── public/
-        └── geojson/  # Fonds de carte (régions, départements, communes)
+        ├── geojson/            # Points GeoJSON (régions, depts, communes)
+        └── logo.png            # Logo 3FPT
 ```
 
 ---
 
-## API Endpoints
+## Données
 
-### Authentification
-| Méthode | Endpoint | Description |
-|---------|----------|-------------|
-| POST | `/api/auth/login/` | Connexion (retourne access + refresh token) |
-| POST | `/api/auth/refresh/` | Rafraîchissement du token |
-| GET | `/api/auth/me/` | Profil de l'utilisateur connecté |
-
-### Ressources (CRUD)
-| Endpoint | Description |
-|----------|-------------|
-| `/api/regions/` | Régions du Sénégal |
-| `/api/departements/` | Départements |
-| `/api/communes/` | Communes |
-| `/api/domaines/` | Domaines de formation |
-| `/api/filieres/` | Filières |
-| `/api/sous-filieres/` | Sous-filières |
-| `/api/etablissements/` | Établissements de formation |
-| `/api/offres/` | Offres de formation |
-| `/api/demandes/` | Demandes de formation |
-| `/api/marche/` | Données marché du travail |
-| `/api/potentialites/` | Potentialités par commune |
-
-### Statistiques analytiques (nécessitent authentification `IsAnalyste`)
-| Endpoint | Description |
-|----------|-------------|
-| `/api/stats/kpis/` | Indicateurs clés globaux |
-| `/api/stats/demandes/` | Agrégations sur les demandes (genre, domaine, région, etc.) |
-| `/api/stats/offres/` | Agrégations sur les offres (domaine, filière, coût, etc.) |
-| `/api/stats/marche/` | Taux NEET & emploi par commune/région |
-| `/api/stats/potentialites/` | Secteurs dominants & potentialités par commune |
-| `/api/stats/matching/` | Analyse offre/demande par filière (gap & tension) |
+| Source | Volume | Table PostgreSQL |
+|--------|--------|-----------------|
+| Demandes de formation | 100 478 | `demandes_demande` |
+| Offres de formation | ~1 200 | `offres_offreformation` |
+| Établissements | ~300 | `offres_etablissement` |
+| Marché du travail (NEET) | ~558 communes | `marche_marchetravail` |
+| Potentialités économiques | ~558 communes | `potentialites_potentialite` |
+| Besoins recrutement | 8 | `recrutement_besoin` |
+| Régions | 14 | `localites_region` |
+| Départements | 46 | `localites_departement` |
+| Communes | 558 | `localites_commune` |
 
 ---
 
 ## Installation locale
+
+### Prérequis
+- Python 3.11+, Node.js 18+, Git
 
 ### Backend
 
 ```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate        # Windows
+source venv/bin/activate        # Windows : venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env         # configurer les variables d'environnement
+
+cp .env.example .env            # Renseigner DATABASE_URL, SECRET_KEY, etc.
+
 python manage.py migrate
-python manage.py runserver
+python manage.py createsuperuser
+python manage.py runserver      # http://localhost:8000
+```
+
+### Importer les données (ordre à respecter)
+
+```bash
+python manage.py import_localites     data/localites.xlsx
+python manage.py import_domaines      data/domaines.xlsx
+python manage.py import_offres        data/offres_formation.xlsx
+python manage.py import_demandes      data/demandes_formation.xlsx
+python manage.py import_marche        data/marche_travail.xlsx
+python manage.py import_potentialites data/potentialites.xlsx
+python manage.py import_recrutement   data/besoin_recrutement.xlsx
 ```
 
 ### Frontend
@@ -101,22 +104,73 @@ python manage.py runserver
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev     # http://localhost:3000  (proxy /api → localhost:8000)
 ```
 
 ---
 
-## Variables d'environnement
+## Variables d'environnement (backend `.env`)
 
-### Backend (`.env`)
-```
-SECRET_KEY=<django_secret_key>
-DATABASE_URL=<postgresql_url>
-ALLOWED_HOSTS=*
+```env
+DATABASE_URL=postgresql://user:password@host/db?sslmode=require
+SECRET_KEY=your-secret-key-here
 DEBUG=False
+ALLOWED_HOSTS=your-domain.railway.app,localhost
+CORS_ALLOWED_ORIGINS=https://your-app.vercel.app,http://localhost:3000
+CSRF_TRUSTED_ORIGINS=https://your-app.vercel.app
 ```
 
-### Frontend (`.env.production`)
-```
-VITE_API_URL=https://lab-stat.up.railway.app
-```
+---
+
+## API — Référence rapide
+
+### Authentification
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | `/api/auth/login/` | `{username, password}` → `{access, refresh}` |
+| POST | `/api/auth/refresh/` | `{refresh}` → `{access}` |
+| GET | `/api/auth/me/` | Profil de l'utilisateur connecté |
+
+### Endpoints analytiques (`/api/stats/`)
+| Endpoint | Description | Filtres disponibles |
+|----------|-------------|---------------------|
+| `kpis/` | KPIs nationaux (totaux, NEET moyen) | — |
+| `demandes/` | Répartition des demandes | `region`, `departement`, `commune`, `annee_source`, `sexe`, `domaine` |
+| `offres/` | Répartition des offres | `region`, `departement`, `commune`, `domaine` |
+| `marche/` | Taux NEET et emploi | `region`, `departement`, `commune` |
+| `potentialites/` | Secteurs économiques dominants | `region` |
+| `recrutement/` | Besoins RH des entreprises | `region`, `departement`, `secteur` |
+| `matching/` | Adéquation offres/demandes par filière | `region` |
+
+Documentation interactive Swagger disponible sur `/swagger/`.
+
+---
+
+## Cartes Leaflet
+
+Les fichiers GeoJSON dans `frontend/public/geojson/` contiennent des **Points** (centroïdes), non des polygones. Le rendu utilise `L.circleMarker()` via `pointToLayer` :
+
+- Taille du cercle proportionnelle au nombre de communes (`nb_communes`)
+- Couleur NEET en 4 niveaux : vert `<25%` → bleu `25–40%` → orange `40–60%` → rouge `>60%`
+- Fond de carte **CartoDB Light** (tuiles légères, pas de labels)
+- Zoom automatique sur les marqueurs au chargement (`fitBounds`)
+- Propriété GeoJSON : `name` (pas `nom`), `region`, `nb_communes`
+
+---
+
+## Rôles utilisateurs
+
+| Rôle | Accès |
+|------|-------|
+| `ADMIN` | Tous les endpoints + panel admin (`/admin-panel`) |
+| `ANALYSTE` | Lecture seule sur toutes les données |
+
+---
+
+## Notes développeur
+
+- **Taux NEET stockés en décimal** : `0.486` = 48,6 %. Toujours multiplier × 100 pour l'affichage.
+- **Matching** : `gaps` = demande > 2× offre · `tensions` = ratio 1–2× · `adequate` = offre ≥ demande
+- **Pagination DRF** : `PAGE_SIZE = 50`. Utiliser `?page_size=100` pour tout récupérer.
+- **GeoJSON** : `feature.properties.name` (pas `.nom`) pour les noms de régions/départements/communes.
+- **Taux NEET dans `par_region`** : clé `commune__departement__region__nom` (annotation Django).

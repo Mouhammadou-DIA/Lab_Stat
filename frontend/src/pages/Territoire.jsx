@@ -111,7 +111,18 @@ function DeptMap({ regionNom, selectedDept, onSelectDept }) {
 
     layer.addTo(mapObj.current)
     layerRef.current = layer
-    try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+
+    if (!selectedDept) {
+      // Initial load ou changement de région : recadrer sur les départements
+      try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+    } else {
+      // Sélection : centrer sur le département choisi
+      const feat = features.find(f => f.properties.name === selectedDept)
+      if (feat) {
+        const [lng, lat] = feat.geometry.coordinates
+        mapObj.current.setView([lat, lng], Math.max(mapObj.current.getZoom(), 9), { animate: true, duration: 0.5 })
+      }
+    }
   }, [geoData, regionNom, selectedDept])
 
   return (

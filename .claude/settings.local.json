@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where claude:*)",
+      "Read(//c/Users/Ibrahima/AppData/Roaming/npm//**)"
+    ]
+  }
+}

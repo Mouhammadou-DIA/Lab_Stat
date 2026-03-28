@@ -153,7 +153,18 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
 
     layer.addTo(mapObj.current)
     layerRef.current = layer
-    try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+
+    if (!selectedRegion) {
+      // Initial load: fit tout le Sénégal
+      try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+    } else {
+      // Sélection : centrer sur la région choisie sans changer le zoom global
+      const feat = geoData.features.find(f => f.properties.name === selectedRegion)
+      if (feat) {
+        const [lng, lat] = feat.geometry.coordinates
+        mapObj.current.setView([lat, lng], Math.max(mapObj.current.getZoom(), 7), { animate: true, duration: 0.5 })
+      }
+    }
   }, [geoData, marcheParRegion, selectedRegion])
 
   return (
@@ -299,9 +310,10 @@ export default function Home() {
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               {[
-                { color: '#1e5c42', label: '<25%' },
-                { color: '#5c3d10', label: '25–40%' },
-                { color: '#5c1e1e', label: '>40%' },
+                { color: '#059669', label: '<25%' },
+                { color: '#0284c7', label: '25–40%' },
+                { color: '#d97706', label: '40–60%' },
+                { color: '#e11d48', label: '>60%' },
                 { color: '#1e3a8a', label: 'Sélection' },
               ].map(l => (
                 <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: C.muted }}>
