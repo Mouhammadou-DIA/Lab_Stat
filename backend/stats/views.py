@@ -1,8 +1,5 @@
 """
-stats/views.py
---------------
-Endpoints analytiques pour le dashboard 3FPT.
-Toutes les agrégations sont faites en base Django — pas de pagination nécessaire.
+stats/views.py — Endpoints analytiques dashboard 3FPT
 """
 from django.db.models import Count, Avg, Q, Min, Max
 from rest_framework.views import APIView
@@ -31,10 +28,10 @@ class KPIsView(APIView):
             'total_departements'  : Departement.objects.count(),
             'communes_avec_offre' : OffreFormation.objects.values('commune').distinct().count(),
             'communes_avec_marche': marche_qs.count(),
-            'taux_neet_moyen'     : round(marche_qs.aggregate(avg=Avg('taux_neet'))['avg'] or 0, 2),
-            'taux_emploi_moyen'   : round(marche_qs.aggregate(avg=Avg('taux_emploi'))['avg'] or 0, 2),
-            'communes_critiques'  : marche_qs.filter(taux_neet__gte=60).count(),
-            'communes_elevees'    : marche_qs.filter(taux_neet__gte=40, taux_neet__lt=60).count(),
+            'taux_neet_moyen'     : round(marche_qs.aggregate(avg=Avg('taux_neet'))['avg'] or 0, 4),
+            'taux_emploi_moyen'   : round(marche_qs.aggregate(avg=Avg('taux_emploi'))['avg'] or 0, 4),
+            'communes_critiques'  : marche_qs.filter(taux_neet__gte=0.60).count(),
+            'communes_elevees'    : marche_qs.filter(taux_neet__gte=0.40, taux_neet__lt=0.60).count(),
         })
 
 
@@ -45,11 +42,12 @@ class DemandesStatsView(APIView):
     def get(self, request):
         qs = Demande.objects.all()
 
-        # Filtres optionnels
-        annee   = request.query_params.get('annee_source')
-        domaine = request.query_params.get('domaine')
-        region  = request.query_params.get('region')
-        sexe    = request.query_params.get('sexe')
+        annee      = request.query_params.get('annee_source')
+        domaine    = request.query_params.get('domaine')
+        region     = request.query_params.get('region')
+        departement = request.query_params.get('departement')
+        commune    = request.query_params.get('commune')
+        sexe       = request.query_params.get('sexe')
 
         if annee:
             qs = qs.filter(annee_source=annee)
@@ -57,102 +55,77 @@ class DemandesStatsView(APIView):
             qs = qs.filter(domaine__iexact=domaine)
         if region:
             qs = qs.filter(region__iexact=region)
+        if departement:
+            qs = qs.filter(departement__iexact=departement)
+        if commune:
+            qs = qs.filter(commune__iexact=commune)
         if sexe:
             qs = qs.filter(sexe=sexe)
 
-        # Par sexe
-        par_sexe = list(
-            qs.filter(sexe__isnull=False)
-              .exclude(sexe='')
-              .values('sexe')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_genre = [
+            {'genre': r['sexe'], 'count': r['count']}
+            for r in qs.filter(sexe__isnull=False).exclude(sexe='')
+                       .values('sexe').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        # Par domaine top 15
-        par_domaine = list(
-            qs.filter(domaine__isnull=False)
-              .exclude(domaine='')
-              .values('domaine')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:15]
-        )
+        par_domaine = [
+            {'domaine': r['domaine'], 'count': r['count']}
+            for r in qs.filter(domaine__isnull=False).exclude(domaine='')
+                       .values('domaine').annotate(count=Count('id')).order_by('-count')[:15]
+        ]
 
-        # Par filière top 15
-        par_filiere = list(
-            qs.filter(filiere__isnull=False)
-              .exclude(filiere='')
-              .values('filiere')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:15]
-        )
+        par_filiere = [
+            {'filiere': r['filiere'], 'count': r['count']}
+            for r in qs.filter(filiere__isnull=False).exclude(filiere='')
+                       .values('filiere').annotate(count=Count('id')).order_by('-count')[:15]
+        ]
 
-        # Par niveau de formation
-        par_niveau = list(
-            qs.filter(niv_form_dip__isnull=False)
-              .exclude(niv_form_dip='')
-              .values('niv_form_dip')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_niveau = [
+            {'niv_form_dip': r['niv_form_dip'], 'count': r['count']}
+            for r in qs.filter(niv_form_dip__isnull=False).exclude(niv_form_dip='')
+                       .values('niv_form_dip').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        # Par vulnérabilité top 10
-        par_vulnerabilite = list(
-            qs.filter(vulnerabilite__isnull=False)
-              .exclude(vulnerabilite='')
-              .values('vulnerabilite')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:10]
-        )
+        par_vulnerabilite = [
+            {'vulnerabilite': r['vulnerabilite'], 'count': r['count']}
+            for r in qs.filter(vulnerabilite__isnull=False).exclude(vulnerabilite='')
+                       .values('vulnerabilite').annotate(count=Count('id')).order_by('-count')[:10]
+        ]
 
-        # Par situation professionnelle
-        par_situation = list(
-            qs.filter(situation_professionnelle__isnull=False)
-              .exclude(situation_professionnelle='')
-              .values('situation_professionnelle')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_situation = [
+            {'situation_professionnelle': r['situation_professionnelle'], 'count': r['count']}
+            for r in qs.filter(situation_professionnelle__isnull=False).exclude(situation_professionnelle='')
+                       .values('situation_professionnelle').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        # Par région
-        par_region = list(
-            qs.filter(region__isnull=False)
-              .exclude(region='')
-              .values('region')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_region = [
+            {'region': r['region'], 'count': r['count']}
+            for r in qs.filter(region__isnull=False).exclude(region='')
+                       .values('region').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        # Par commune top 20
-        par_commune = list(
-            qs.filter(commune__isnull=False)
-              .exclude(commune='')
-              .values('commune', 'departement', 'region')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:20]
-        )
+        par_commune = [
+            {'commune': r['commune'], 'departement': r['departement'], 'region': r['region'], 'count': r['count']}
+            for r in qs.filter(commune__isnull=False).exclude(commune='')
+                       .values('commune', 'departement', 'region')
+                       .annotate(count=Count('id')).order_by('-count')[:20]
+        ]
 
-        # Par année source
-        par_annee = list(
-            qs.filter(annee_source__isnull=False)
-              .exclude(annee_source='')
-              .values('annee_source')
-              .annotate(total=Count('id'))
-              .order_by('annee_source')
-        )
+        par_annee = [
+            {'annee_source': r['annee_source'], 'count': r['count']}
+            for r in qs.filter(annee_source__isnull=False).exclude(annee_source='')
+                       .values('annee_source').annotate(count=Count('id')).order_by('annee_source')
+        ]
 
-        # Par dernier diplôme top 10
-        par_diplome = list(
-            qs.filter(dernier_diplome__isnull=False)
-              .exclude(dernier_diplome='')
-              .values('dernier_diplome')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:10]
-        )
+        par_diplome = [
+            {'dernier_diplome': r['dernier_diplome'], 'count': r['count']}
+            for r in qs.filter(dernier_diplome__isnull=False).exclude(dernier_diplome='')
+                       .values('dernier_diplome').annotate(count=Count('id')).order_by('-count')[:10]
+        ]
 
         return Response({
             'total'            : qs.count(),
-            'par_sexe'         : par_sexe,
+            'par_genre'        : par_genre,
             'par_domaine'      : par_domaine,
             'par_filiere'      : par_filiere,
             'par_niveau'       : par_niveau,
@@ -172,87 +145,79 @@ class OffresStatsView(APIView):
     def get(self, request):
         qs = OffreFormation.objects.all()
 
-        # Filtres optionnels
-        domaine = request.query_params.get('domaine')
-        produit = request.query_params.get('produit')
-        region  = request.query_params.get('region')
+        domaine     = request.query_params.get('domaine')
+        produit     = request.query_params.get('produit')
+        region      = request.query_params.get('region')
+        departement = request.query_params.get('departement')
+        commune     = request.query_params.get('commune')
 
         if domaine:
-            qs = qs.filter(domaine_id=domaine)
+            qs = qs.filter(domaine__nom__iexact=domaine)
         if produit:
             qs = qs.filter(produit=produit)
         if region:
             qs = qs.filter(commune__departement__region__nom__iexact=region)
+        if departement:
+            qs = qs.filter(commune__departement__nom__iexact=departement)
+        if commune:
+            qs = qs.filter(commune__nom__iexact=commune)
 
-        par_domaine = list(
-            qs.filter(domaine__isnull=False)
-              .values('domaine__id_dom', 'domaine__nom')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_domaine = [
+            {'domaine': r['domaine__nom'], 'count': r['count']}
+            for r in qs.filter(domaine__isnull=False)
+                       .values('domaine__nom').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        par_filiere = list(
-            qs.filter(filiere__isnull=False)
-              .values('filiere__id_f', 'filiere__nom')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:15]
-        )
+        par_filiere = [
+            {'filiere': r['filiere__nom'], 'count': r['count']}
+            for r in qs.filter(filiere__isnull=False)
+                       .values('filiere__nom').annotate(count=Count('id')).order_by('-count')[:15]
+        ]
 
-        par_produit = list(
-            qs.exclude(produit='')
-              .values('produit')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_produit = [
+            {'produit': r['produit'], 'count': r['count']}
+            for r in qs.exclude(produit='').values('produit').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        par_duree = list(
-            qs.filter(duree__isnull=False)
-              .exclude(duree='')
-              .values('duree')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_duree = [
+            {'duree': r['duree'], 'count': r['count']}
+            for r in qs.filter(duree__isnull=False).exclude(duree='')
+                       .values('duree').annotate(count=Count('id')).order_by('-count')
+        ]
 
-        par_commune = list(
-            qs.values(
-                'commune__id_commune',
-                'commune__nom',
-                'commune__departement__region__nom'
-            )
-            .annotate(total=Count('id'))
-            .order_by('-total')[:20]
-        )
+        par_commune = [
+            {'commune': r['commune__nom'], 'region': r['commune__departement__region__nom'], 'count': r['count']}
+            for r in qs.values('commune__nom', 'commune__departement__region__nom')
+                       .annotate(count=Count('id')).order_by('-count')[:20]
+        ]
 
-        par_region = list(
-            qs.values('commune__departement__region__nom')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
+        par_region = [
+            {'region': r['commune__departement__region__nom'], 'count': r['count']}
+            for r in qs.values('commune__departement__region__nom')
+                       .annotate(count=Count('id')).order_by('-count')
+        ]
 
-        par_etablissement = list(
-            qs.values('etablissement__id', 'etablissement__nom')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:15]
-        )
+        par_etablissement = [
+            {'etablissement': r['etablissement__nom'], 'count': r['count']}
+            for r in qs.values('etablissement__nom').annotate(count=Count('id')).order_by('-count')[:15]
+        ]
 
-        # Coût moyen par domaine
-        cout_par_domaine = list(
-            qs.filter(domaine__isnull=False, cout__isnull=False)
-              .values('domaine__nom')
-              .annotate(cout_moyen=Avg('cout'))
-              .order_by('-cout_moyen')[:10]
-        )
+        cout_par_domaine = [
+            {'domaine': r['domaine__nom'], 'cout_moyen': round(r['cout_moyen'] or 0, 0)}
+            for r in qs.filter(domaine__isnull=False, cout__isnull=False)
+                       .values('domaine__nom').annotate(cout_moyen=Avg('cout')).order_by('-cout_moyen')[:10]
+        ]
 
         return Response({
-            'total'             : qs.count(),
-            'par_domaine'       : par_domaine,
-            'par_filiere'       : par_filiere,
-            'par_produit'       : par_produit,
-            'par_duree'         : par_duree,
-            'par_commune'       : par_commune,
-            'par_region'        : par_region,
-            'par_etablissement' : par_etablissement,
-            'cout_par_domaine'  : cout_par_domaine,
+            'total'            : qs.count(),
+            'par_domaine'      : par_domaine,
+            'par_filiere'      : par_filiere,
+            'par_produit'      : par_produit,
+            'par_duree'        : par_duree,
+            'par_commune'      : par_commune,
+            'par_region'       : par_region,
+            'par_etablissement': par_etablissement,
+            'cout_par_domaine' : cout_par_domaine,
         })
 
 
@@ -261,78 +226,78 @@ class MarcheStatsView(APIView):
     permission_classes = [IsAnalyste]
 
     def get(self, request):
-        qs = MarcheTravail.objects.select_related(
-            'commune__departement__region'
-        ).all()
+        qs = MarcheTravail.objects.select_related('commune__departement__region').all()
 
-        region = request.query_params.get('region')
+        region      = request.query_params.get('region')
+        departement = request.query_params.get('departement')
+        commune     = request.query_params.get('commune')
+
         if region:
             qs = qs.filter(commune__departement__region__nom__iexact=region)
+        if departement:
+            qs = qs.filter(commune__departement__nom__iexact=departement)
+        if commune:
+            qs = qs.filter(commune__nom__iexact=commune)
 
-        # Toutes les communes avec leurs taux
         toutes_communes = list(
             qs.values(
-                'commune__id_commune',
-                'commune__nom',
+                'commune__id_commune', 'commune__nom',
                 'commune__departement__nom',
                 'commune__departement__region__nom',
-                'taux_neet',
-                'taux_emploi',
+                'taux_neet', 'taux_emploi',
             ).order_by('-taux_neet')
         )
 
-        # Stats par région
         par_region = list(
             qs.values('commune__departement__region__nom')
               .annotate(
                   neet_moyen=Avg('taux_neet'),
                   emploi_moyen=Avg('taux_emploi'),
                   nb_communes=Count('id'),
-              )
-              .order_by('-neet_moyen')
+              ).order_by('-neet_moyen')
         )
 
-        # Top 20 NEET
         top_neet = list(
             qs.values(
-                'commune__id_commune',
-                'commune__nom',
+                'commune__id_commune', 'commune__nom',
                 'commune__departement__region__nom',
-                'taux_neet',
-                'taux_emploi',
+                'taux_neet', 'taux_emploi',
             ).order_by('-taux_neet')[:20]
         )
 
-        # Top 20 Emploi
         top_emploi = list(
             qs.values(
-                'commune__id_commune',
-                'commune__nom',
+                'commune__id_commune', 'commune__nom',
                 'commune__departement__region__nom',
-                'taux_neet',
-                'taux_emploi',
+                'taux_neet', 'taux_emploi',
             ).order_by('-taux_emploi')[:20]
         )
 
-        # Distribution NEET par tranche
         distribution = {
-            'critique': qs.filter(taux_neet__gte=60).count(),
-            'eleve':    qs.filter(taux_neet__gte=40, taux_neet__lt=60).count(),
-            'modere':   qs.filter(taux_neet__gte=20, taux_neet__lt=40).count(),
-            'faible':   qs.filter(taux_neet__lt=20).count(),
+            'critique': qs.filter(taux_neet__gte=0.60).count(),
+            'eleve':    qs.filter(taux_neet__gte=0.40, taux_neet__lt=0.60).count(),
+            'modere':   qs.filter(taux_neet__gte=0.20, taux_neet__lt=0.40).count(),
+            'faible':   qs.filter(taux_neet__lt=0.20).count(),
         }
 
+        agg = qs.aggregate(
+            avg_neet=Avg('taux_neet'),
+            avg_emploi=Avg('taux_emploi'),
+            min_neet=Min('taux_neet'),
+            max_neet=Max('taux_neet'),
+        )
+
         return Response({
-            'total'           : qs.count(),
-            'neet_moyen'      : round(qs.aggregate(avg=Avg('taux_neet'))['avg'] or 0, 2),
-            'emploi_moyen'    : round(qs.aggregate(avg=Avg('taux_emploi'))['avg'] or 0, 2),
-            'neet_min'        : qs.aggregate(m=Min('taux_neet'))['m'],
-            'neet_max'        : qs.aggregate(m=Max('taux_neet'))['m'],
-            'distribution'    : distribution,
-            'toutes_communes' : toutes_communes,
-            'par_region'      : par_region,
-            'top_neet'        : top_neet,
-            'top_emploi'      : top_emploi,
+            'total'            : qs.count(),
+            'taux_neet_moyen'  : round(agg['avg_neet'] or 0, 4),
+            'taux_emploi_moyen': round(agg['avg_emploi'] or 0, 4),
+            'neet_min'         : agg['min_neet'],
+            'neet_max'         : agg['max_neet'],
+            'distribution'     : distribution,
+            'toutes_communes'  : toutes_communes,
+            'par_region'       : par_region,
+            'top_neet'         : top_neet,
+            'top_emploi'       : top_emploi,
         })
 
 
@@ -341,26 +306,21 @@ class PotentialitesStatsView(APIView):
     permission_classes = [IsAnalyste]
 
     def get(self, request):
-        qs = Potentialite.objects.select_related(
-            'commune__departement__region'
-        ).all()
+        qs = Potentialite.objects.select_related('commune__departement__region').all()
 
         region = request.query_params.get('region')
         if region:
             qs = qs.filter(commune__departement__region__nom__iexact=region)
 
-        # Toutes les potentialités
         toutes = list(
             qs.values(
-                'commune__id_commune',
-                'commune__nom',
+                'commune__id_commune', 'commune__nom',
                 'commune__departement__nom',
                 'commune__departement__region__nom',
                 'potentiel_dominant',
             )
         )
 
-        # Compter les secteurs
         secteur_counts = {}
         for p in qs:
             for s in p.secteurs_liste:
@@ -370,22 +330,19 @@ class PotentialitesStatsView(APIView):
 
         top_secteurs = sorted(
             [{'secteur': k, 'total': v} for k, v in secteur_counts.items()],
-            key=lambda x: x['total'],
-            reverse=True
+            key=lambda x: x['total'], reverse=True
         )
 
-        # Par région
         par_region = list(
             qs.values('commune__departement__region__nom')
-              .annotate(nb_communes=Count('id'))
-              .order_by('-nb_communes')
+              .annotate(nb_communes=Count('id')).order_by('-nb_communes')
         )
 
         return Response({
-            'total'        : qs.count(),
-            'top_secteurs' : top_secteurs[:20],
-            'par_region'   : par_region,
-            'toutes'       : toutes,
+            'total'       : qs.count(),
+            'top_secteurs': top_secteurs[:20],
+            'par_region'  : par_region,
+            'toutes'      : toutes,
         })
 
 
@@ -394,39 +351,49 @@ class MatchingView(APIView):
     permission_classes = [IsAnalyste]
 
     def get(self, request):
-        # Demande.filiere est un CharField — on group by la valeur directement
-        dem_filiere = dict(
-            Demande.objects.filter(filiere__isnull=False)
-                           .exclude(filiere='')
-                           .values_list('filiere')
-                           .annotate(total=Count('id'))
-        )
-        # OffreFormation.filiere est une FK vers Filiere — on traverse __nom
-        off_filiere = dict(
-            OffreFormation.objects.filter(filiere__isnull=False)
-                                  .values_list('filiere__nom')
-                                  .annotate(total=Count('id'))
-        )
+        region = request.query_params.get('region')
+
+        dem_qs = Demande.objects.filter(filiere__isnull=False).exclude(filiere='')
+        off_qs = OffreFormation.objects.filter(filiere__isnull=False)
+
+        if region:
+            dem_qs = dem_qs.filter(region__iexact=region)
+            off_qs = off_qs.filter(commune__departement__region__nom__iexact=region)
+
+        dem_filiere = dict(dem_qs.values_list('filiere').annotate(total=Count('id')))
+        off_filiere = dict(off_qs.values_list('filiere__nom').annotate(total=Count('id')))
 
         toutes_filieres = set(dem_filiere) | set(off_filiere)
-        matching = []
+
+        gaps     = []
+        tensions = []
+        adequate = []
+
         for f in toutes_filieres:
             dem = dem_filiere.get(f, 0)
             off = off_filiere.get(f, 0)
-            gap = dem - off
-            matching.append({
-                'filiere' : f,
-                'demandes': dem,
-                'offres'  : off,
-                'gap'     : gap,
-                'tension' : round(dem / off, 2) if off > 0 else None,
-            })
+            ratio = dem / off if off > 0 else None
 
-        matching.sort(key=lambda x: x['gap'], reverse=True)
+            item = {'filiere': f, 'demande': dem, 'offre': off}
+
+            if dem <= off:
+                adequate.append(item)
+            elif ratio is None or ratio > 2.0:
+                gaps.append(item)
+            else:
+                tensions.append(item)
+
+        gaps.sort(key=lambda x: x['demande'] - x['offre'], reverse=True)
+        tensions.sort(key=lambda x: x['demande'] - x['offre'], reverse=True)
+        adequate.sort(key=lambda x: x['offre'], reverse=True)
+
+        total_dem_filieres = len(dem_filiere)
+        couvertes = sum(1 for f in dem_filiere if f in off_filiere)
+        score = round(couvertes / total_dem_filieres * 100) if total_dem_filieres else 0
 
         return Response({
-            'total_filieres'    : len(matching),
-            'filieres_deficit'  : [m for m in matching if m['gap'] > 0][:20],
-            'filieres_surplus'  : [m for m in matching if m['gap'] < 0][:10],
-            'matching'          : matching[:50],
+            'score_adequation': score,
+            'gaps'            : gaps[:30],
+            'tensions'        : tensions[:20],
+            'adequate'        : adequate[:20],
         })
