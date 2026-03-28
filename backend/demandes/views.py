@@ -5,15 +5,11 @@ from .serializers import DemandeSerializer
 
 
 class DemandeViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Demande.objects.select_related(
-        'domaine', 'filiere', 'sous_filiere',
-        'commune_etablissement', 'commune_residence'
-    ).all()
+    queryset           = Demande.objects.all()
     serializer_class   = DemandeSerializer
     permission_classes = [IsAnalyste]
     filterset_fields   = [
-        'genre', 'annee_source', 'domaine', 'filiere',
-        'niv_form', 'secteur', 'nationalite',
-        'situation_professionnelle', 'vulnerabilite',
-        'commune_residence', 'commune_residence__departement__region',
+        'sexe', 'annee_source', 'region', 'departement',
+        'domaine', 'filiere', 'sous_filiere',
+        'niv_form_dip', 'situation_professionnelle', 'vulnerabilite',
     ]

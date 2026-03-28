@@ -28,9 +28,7 @@ from offres.views import EtablissementViewSet, OffreFormationViewSet
 from demandes.views import DemandeViewSet
 from marche.views import MarcheTravailViewSet
 from potentialites.views import PotentialiteViewSet
-
-from rest_framework_simplejwt.views import TokenRefreshView
-from accounts.views import CustomLoginView, MeView
+from recrutement.views import BesoinRecrutementViewSet
 
 # ── Swagger ──────────────────────────────────────────────────────────
 schema_view = get_schema_view(
@@ -57,19 +55,13 @@ router.register('offres',         OffreFormationViewSet)
 router.register('demandes',       DemandeViewSet)
 router.register('marche',         MarcheTravailViewSet)
 router.register('potentialites',  PotentialiteViewSet)
+router.register('recrutement',    BesoinRecrutementViewSet)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
     path('api/stats/', include('stats.urls')),
-
-    # Auth
-    path('api/auth/login/',   CustomLoginView.as_view(),  name='login'),
     path('api/auth/', include('accounts.urls')),
-    path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('api/auth/me/',      MeView.as_view(),           name='me'),
-
-    
 
     # Swagger
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='swagger-ui'),

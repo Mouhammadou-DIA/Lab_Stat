@@ -49,22 +49,22 @@ class DemandesStatsView(APIView):
         annee   = request.query_params.get('annee_source')
         domaine = request.query_params.get('domaine')
         region  = request.query_params.get('region')
-        genre   = request.query_params.get('genre')
+        sexe    = request.query_params.get('sexe')
 
         if annee:
             qs = qs.filter(annee_source=annee)
         if domaine:
-            qs = qs.filter(domaine_id=domaine)
+            qs = qs.filter(domaine__iexact=domaine)
         if region:
-            qs = qs.filter(commune_residence__departement__region__nom__iexact=region)
-        if genre:
-            qs = qs.filter(genre=genre)
+            qs = qs.filter(region__iexact=region)
+        if sexe:
+            qs = qs.filter(sexe=sexe)
 
-        # Par genre
-        par_genre = list(
-            qs.filter(genre__isnull=False)
-              .exclude(genre='')
-              .values('genre')
+        # Par sexe
+        par_sexe = list(
+            qs.filter(sexe__isnull=False)
+              .exclude(sexe='')
+              .values('sexe')
               .annotate(total=Count('id'))
               .order_by('-total')
         )
@@ -72,7 +72,8 @@ class DemandesStatsView(APIView):
         # Par domaine top 15
         par_domaine = list(
             qs.filter(domaine__isnull=False)
-              .values('domaine__id_dom', 'domaine__nom')
+              .exclude(domaine='')
+              .values('domaine')
               .annotate(total=Count('id'))
               .order_by('-total')[:15]
         )
@@ -80,25 +81,17 @@ class DemandesStatsView(APIView):
         # Par filière top 15
         par_filiere = list(
             qs.filter(filiere__isnull=False)
-              .values('filiere__id_f', 'filiere__nom')
+              .exclude(filiere='')
+              .values('filiere')
               .annotate(total=Count('id'))
               .order_by('-total')[:15]
         )
 
         # Par niveau de formation
         par_niveau = list(
-            qs.filter(niv_form__isnull=False)
-              .exclude(niv_form='')
-              .values('niv_form')
-              .annotate(total=Count('id'))
-              .order_by('-total')
-        )
-
-        # Par secteur économique
-        par_secteur = list(
-            qs.filter(secteur__isnull=False)
-              .exclude(secteur='')
-              .values('secteur')
+            qs.filter(niv_form_dip__isnull=False)
+              .exclude(niv_form_dip='')
+              .values('niv_form_dip')
               .annotate(total=Count('id'))
               .order_by('-total')
         )
@@ -121,22 +114,20 @@ class DemandesStatsView(APIView):
               .order_by('-total')
         )
 
-        # Par région de résidence
+        # Par région
         par_region = list(
-            qs.filter(commune_residence__isnull=False)
-              .values('commune_residence__departement__region__nom')
+            qs.filter(region__isnull=False)
+              .exclude(region='')
+              .values('region')
               .annotate(total=Count('id'))
               .order_by('-total')
         )
 
-        # Par commune de résidence top 20
+        # Par commune top 20
         par_commune = list(
-            qs.filter(commune_residence__isnull=False)
-              .values(
-                  'commune_residence__id_commune',
-                  'commune_residence__nom',
-                  'commune_residence__departement__region__nom'
-              )
+            qs.filter(commune__isnull=False)
+              .exclude(commune='')
+              .values('commune', 'departement', 'region')
               .annotate(total=Count('id'))
               .order_by('-total')[:20]
         )
@@ -150,38 +141,27 @@ class DemandesStatsView(APIView):
               .order_by('annee_source')
         )
 
-        # Par type diplôme
+        # Par dernier diplôme top 10
         par_diplome = list(
-            qs.filter(type_diplome__isnull=False)
-              .exclude(type_diplome='')
-              .values('type_diplome')
-              .annotate(total=Count('id'))
-              .order_by('-total')[:10]
-        )
-
-        # Nationalité top 10
-        par_nationalite = list(
-            qs.filter(nationalite__isnull=False)
-              .exclude(nationalite='')
-              .values('nationalite')
+            qs.filter(dernier_diplome__isnull=False)
+              .exclude(dernier_diplome='')
+              .values('dernier_diplome')
               .annotate(total=Count('id'))
               .order_by('-total')[:10]
         )
 
         return Response({
             'total'            : qs.count(),
-            'par_genre'        : par_genre,
+            'par_sexe'         : par_sexe,
             'par_domaine'      : par_domaine,
             'par_filiere'      : par_filiere,
             'par_niveau'       : par_niveau,
-            'par_secteur'      : par_secteur,
             'par_vulnerabilite': par_vulnerabilite,
             'par_situation'    : par_situation,
             'par_region'       : par_region,
             'par_commune'      : par_commune,
             'par_annee'        : par_annee,
             'par_diplome'      : par_diplome,
-            'par_nationalite'  : par_nationalite,
         })
 
 
@@ -414,11 +394,14 @@ class MatchingView(APIView):
     permission_classes = [IsAnalyste]
 
     def get(self, request):
+        # Demande.filiere est un CharField — on group by la valeur directement
         dem_filiere = dict(
             Demande.objects.filter(filiere__isnull=False)
-                           .values_list('filiere__nom')
+                           .exclude(filiere='')
+                           .values_list('filiere')
                            .annotate(total=Count('id'))
         )
+        # OffreFormation.filiere est une FK vers Filiere — on traverse __nom
         off_filiere = dict(
             OffreFormation.objects.filter(filiere__isnull=False)
                                   .values_list('filiere__nom')
