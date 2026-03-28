@@ -43,82 +43,85 @@ function Skeleton({ w = '100%', h = 20 }) {
 }
 
 // ── Carte Leaflet département ─────────────────────────────────────────────────
-function DeptMap({ regionNom, selectedDept, onSelectDept, statsData }) {
-  const mapRef  = useRef(null)
-  const mapObj  = useRef(null)
+function DeptMap({ regionNom, selectedDept, onSelectDept }) {
+  const mapRef   = useRef(null)
+  const mapObj   = useRef(null)
   const layerRef = useRef(null)
+  const [geoData, setGeoData] = useState(null)
 
+  // ── Étape 1 : init carte + charger GeoJSON ───────────────────────────────────
   useEffect(() => {
     if (mapObj.current) return
     const L = window.L
-    if (!L) return
+    if (!L) { console.error('Leaflet non chargé'); return }
+
     const map = L.map(mapRef.current, {
       center: [14.5, -14.5], zoom: 6, zoomControl: true, attributionControl: false,
     })
-    mapObj.current = map
-    map.getContainer().style.background = '#e2e8f0'
-  }, [])
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd', maxZoom: 19,
+    }).addTo(map)
 
-  useEffect(() => {
-    const L = window.L
-    if (!L || !mapObj.current || !regionNom) return
+    mapObj.current = map
 
     fetch('/geojson/departements.geojson')
-      .then(r => r.json())
-      .then(geojson => {
-        if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
+      .then(data => setGeoData(data))
+      .catch(e => console.error('GeoJSON depts:', e))
+  }, [])
 
-        const filtered = {
-          ...geojson,
-          features: geojson.features.filter(f => {
-            const reg = f.properties.region || f.properties.REGION || ''
-            return reg.toLowerCase().includes(regionNom.toLowerCase())
-          })
-        }
+  // ── Étape 2 : filtrer et dessiner les marqueurs ───────────────────────────────
+  useEffect(() => {
+    const L = window.L
+    if (!L || !mapObj.current || !geoData || !regionNom) return
 
-        if (!filtered.features.length) return
+    if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
 
-        const layer = L.geoJSON(filtered, {
-          pointToLayer: (f, latlng) => {
-            const nom = f.properties.name || ''
-            const isSel = selectedDept === nom
-            return L.circleMarker(latlng, {
-              radius:      isSel ? 14 : 10,
-              fillColor:   isSel ? '#1e3a8a' : '#0891b2',
-              fillOpacity: isSel ? 0.9 : 0.7,
-              color:       isSel ? '#fff' : '#1e293b',
-              weight:      isSel ? 2.5 : 1,
-            })
-          },
-          onEachFeature: (f, lyr) => {
-            const nom = f.properties.name || ''
-            lyr.bindTooltip(`
-              <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid ${C.border};border-radius:8px;padding:8px 12px;box-shadow:0 4px 16px rgba(15,23,42,0.08)">
-                <div style="font-weight:700;color:${C.heading};font-size:12px">${nom}</div>
-                <div style="font-size:10px;color:${C.muted};margin-top:2px">Cliquez pour analyser</div>
-              </div>
-            `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
-            lyr.on('click', () => onSelectDept(nom))
-            lyr.on('mouseover', () => { if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 0.9 }) })
-            lyr.on('mouseout',  () => { if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 0.7 }) })
-          }
+    const features = geoData.features.filter(f =>
+      (f.properties.region || '').toLowerCase().includes(regionNom.toLowerCase())
+    )
+    if (!features.length) return
+
+    const layer = L.geoJSON({ ...geoData, features }, {
+      pointToLayer: (f, latlng) => {
+        const nom  = f.properties.name || ''
+        const isSel = selectedDept === nom
+        return L.circleMarker(latlng, {
+          radius:      isSel ? 14 : 10,
+          fillColor:   isSel ? '#1e3a8a' : '#0891b2',
+          fillOpacity: 0.88,
+          color:       '#ffffff',
+          weight:      isSel ? 3 : 2,
+          opacity:     1,
         })
+      },
+      onEachFeature: (f, lyr) => {
+        const nom = f.properties.name || ''
+        lyr.bindTooltip(`
+          <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;box-shadow:0 4px 16px rgba(15,23,42,0.10)">
+            <div style="font-weight:700;color:#0f172a;font-size:12px">${nom}</div>
+            <div style="font-size:10px;color:#64748b;margin-top:2px">${f.properties.nb_communes || '—'} communes · Cliquez</div>
+          </div>
+        `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
+        lyr.on('click', () => onSelectDept(nom))
+        lyr.on('mouseover', () => { if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 1, weight: 3 }) })
+        lyr.on('mouseout',  () => { if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 0.88, weight: 2 }) })
+      }
+    })
 
-        layer.addTo(mapObj.current)
-        layerRef.current = layer
-        mapObj.current.fitBounds(layer.getBounds(), { padding: [20, 20] })
-      })
-      .catch(e => console.error('GeoJSON dept:', e))
-  }, [regionNom, selectedDept])
+    layer.addTo(mapObj.current)
+    layerRef.current = layer
+    try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+  }, [geoData, regionNom, selectedDept])
 
   return (
     <>
-      <div ref={mapRef} style={{ height: 280, background: '#e2e8f0', borderRadius: '0 0 12px 12px' }} />
+      <div ref={mapRef} style={{ height: 300, borderRadius: '0 0 12px 12px' }} />
       <style>{`
         .leaflet-custom-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; }
         .leaflet-tooltip-top::before { display: none !important; }
-        .leaflet-container { background: #e2e8f0 !important; }
         .leaflet-control-zoom a { background: #fff !important; color: #334155 !important; border-color: #e2e8f0 !important; }
+        .leaflet-control-zoom { border: 1px solid #e2e8f0 !important; border-radius: 8px !important; overflow: hidden; box-shadow: 0 2px 8px rgba(15,23,42,0.08) !important; }
       `}</style>
     </>
   )

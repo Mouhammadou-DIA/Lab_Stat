@@ -66,99 +66,104 @@ function KpiCard({ label, value, sub, color, badge, badgeColor, loading, tooltip
 
 // ── Carte Leaflet ─────────────────────────────────────────────────────────────
 function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
-  const mapRef  = useRef(null)
-  const mapObj  = useRef(null)
+  const mapRef   = useRef(null)
+  const mapObj   = useRef(null)
   const layerRef = useRef(null)
+  const [geoData, setGeoData] = useState(null)
 
+  // ── Étape 1 : initialiser la carte + charger le GeoJSON ──────────────────────
   useEffect(() => {
     if (mapObj.current) return
     const L = window.L
-    if (!L) return
+    if (!L) { console.error('Leaflet non chargé'); return }
 
     const map = L.map(mapRef.current, {
       center: [14.5, -14.5], zoom: 6,
       zoomControl: true, attributionControl: false,
     })
+    // Fond de carte CartoDB clair (pas de labels, propre)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd', maxZoom: 19,
+    }).addTo(map)
+
     mapObj.current = map
-    map.getContainer().style.background = '#e2e8f0'
+
+    // Charger le GeoJSON immédiatement après init
+    fetch('/geojson/regions.geojson')
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status} — ${r.url}`); return r.json() })
+      .then(data => setGeoData(data))
+      .catch(e => console.error('GeoJSON regions:', e))
   }, [])
 
+  // ── Étape 2 : dessiner/mettre à jour les marqueurs ───────────────────────────
   useEffect(() => {
     const L = window.L
-    if (!L || !mapObj.current) return
+    if (!L || !mapObj.current || !geoData) return
 
-    fetch('/geojson/regions.geojson')
-      .then(r => r.json())
-      .then(geojson => {
-        if (layerRef.current) {
-          layerRef.current.remove()
-          layerRef.current = null
-        }
+    if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
 
-        const getNEET = (regionNom) => {
-          const r = marcheParRegion.find(m =>
-            (m['commune__departement__region__nom'] || m.region || m.nom || '').toLowerCase() === regionNom.toLowerCase()
-          )
-          return r?.neet_moyen ?? r?.taux_neet ?? null
-        }
+    const getNEET = (nom) => {
+      const r = marcheParRegion.find(m =>
+        (m['commune__departement__region__nom'] || m.region || '').toLowerCase() === nom.toLowerCase()
+      )
+      return r?.neet_moyen ?? null
+    }
 
-        const getColor = (neet) => {
-          if (neet == null) return '#cbd5e1'
-          if (neet < 0.25) return '#1e5c42'
-          if (neet < 0.40) return '#0369a1'
-          return '#5c1e1e'
-        }
+    const getColor = (neet) => {
+      if (neet == null) return '#94a3b8'
+      if (neet < 0.25)  return '#059669'
+      if (neet < 0.40)  return '#0284c7'
+      if (neet < 0.60)  return '#d97706'
+      return '#e11d48'
+    }
 
-        const layer = L.geoJSON(geojson, {
-          pointToLayer: (feature, latlng) => {
-            const nom = feature.properties.name || ''
-            const neet = getNEET(nom)
-            const isSelected = selectedRegion === nom
-            const baseRadius = 7 + Math.min((feature.properties.nb_communes || 20) / 5, 14)
-            return L.circleMarker(latlng, {
-              radius:      isSelected ? baseRadius + 4 : baseRadius,
-              fillColor:   isSelected ? '#1e3a8a' : getColor(neet),
-              fillOpacity: 0.85,
-              color:       isSelected ? '#fff' : '#1e293b',
-              weight:      isSelected ? 2.5 : 1.5,
-            })
-          },
-          onEachFeature: (feature, lyr) => {
-            const nom  = feature.properties.name || ''
-            const neet = getNEET(nom)
-            const neetStr = neet != null ? `${(neet > 1 ? neet : neet * 100).toFixed(1)}%` : '—'
-            const neetColor = neet != null ? (neet > 0.4 ? '#e11d48' : neet > 0.25 ? '#0284c7' : '#059669') : C.muted
-
-            lyr.bindTooltip(`
-              <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid ${C.border};border-radius:8px;padding:10px 14px;min-width:160px;box-shadow:0 4px 20px rgba(15,23,42,0.08)">
-                <div style="font-weight:700;font-size:13px;color:${C.heading};margin-bottom:6px">${nom}</div>
-                <div style="font-size:11px;color:${C.muted}">Taux NEET</div>
-                <div style="font-size:18px;font-weight:700;color:${neetColor}">${neetStr}</div>
-                <div style="font-size:10px;color:${C.muted};margin-top:4px">Cliquez pour analyser</div>
-              </div>
-            `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
-
-            lyr.on('click', () => onSelectRegion(nom))
-            lyr.on('mouseover', () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.95 }) })
-            lyr.on('mouseout',  () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.85 }) })
-          }
+    const layer = L.geoJSON(geoData, {
+      pointToLayer: (feature, latlng) => {
+        const nom = feature.properties.name || ''
+        const neet = getNEET(nom)
+        const isSel = selectedRegion === nom
+        const base  = 8 + Math.min((feature.properties.nb_communes || 20) / 5, 14)
+        return L.circleMarker(latlng, {
+          radius:      isSel ? base + 5 : base,
+          fillColor:   isSel ? '#1e3a8a' : getColor(neet),
+          fillOpacity: 0.88,
+          color:       '#ffffff',
+          weight:      isSel ? 3 : 2,
+          opacity:     1,
         })
+      },
+      onEachFeature: (feature, lyr) => {
+        const nom  = feature.properties.name || ''
+        const neet = getNEET(nom)
+        const pct  = neet != null ? `${(neet * 100).toFixed(1)}%` : '—'
+        const nc   = getColor(neet)
+        lyr.bindTooltip(`
+          <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;min-width:160px;box-shadow:0 4px 20px rgba(15,23,42,0.12)">
+            <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:6px">${nom}</div>
+            <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Taux NEET</div>
+            <div style="font-size:20px;font-weight:700;color:${nc};margin-top:2px">${pct}</div>
+            <div style="font-size:10px;color:#94a3b8;margin-top:4px">${feature.properties.nb_communes || '—'} communes · Cliquez pour analyser</div>
+          </div>
+        `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
+        lyr.on('click', () => onSelectRegion(nom))
+        lyr.on('mouseover', () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 1, weight: 3 }) })
+        lyr.on('mouseout',  () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.88, weight: 2 }) })
+      }
+    })
 
-        layer.addTo(mapObj.current)
-        layerRef.current = layer
-        try { mapObj.current.fitBounds(layer.getBounds(), { padding: [24, 24] }) } catch (_) {}
-      })
-      .catch(e => console.error('GeoJSON regions:', e))
-  }, [marcheParRegion, selectedRegion])
+    layer.addTo(mapObj.current)
+    layerRef.current = layer
+    try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+  }, [geoData, marcheParRegion, selectedRegion])
 
   return (
     <>
-      <div ref={mapRef} style={{ height: 420, background: '#e2e8f0', borderRadius: '0 0 12px 12px' }} />
+      <div ref={mapRef} style={{ height: 420, borderRadius: '0 0 12px 12px' }} />
       <style>{`
         .leaflet-custom-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; }
         .leaflet-tooltip-top::before { display: none !important; }
-        .leaflet-container { background: #e2e8f0 !important; }
         .leaflet-control-zoom a { background: #fff !important; color: #334155 !important; border-color: #e2e8f0 !important; }
+        .leaflet-control-zoom { border: 1px solid #e2e8f0 !important; border-radius: 8px !important; overflow: hidden; box-shadow: 0 2px 8px rgba(15,23,42,0.08) !important; }
       `}</style>
     </>
   )
