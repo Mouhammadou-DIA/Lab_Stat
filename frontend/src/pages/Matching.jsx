@@ -9,7 +9,7 @@ const M = {
   border: '#e2e8f0',
   slab: '#f8fafc',
   track: '#e2e8f0',
-  primary: '#2563eb',
+  primary: '#1e3a8a',
   cyan: '#0891b2',
 }
 

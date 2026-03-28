@@ -10,7 +10,7 @@ const C = {
   border: '#e2e8f0',
   slab: '#f8fafc',
   track: '#e2e8f0',
-  primary: '#2563eb',
+  primary: '#1e3a8a',
   cyan: '#0891b2',
   violet: '#6366f1',
 }
@@ -83,7 +83,7 @@ function DeptMap({ regionNom, selectedDept, onSelectDept, statsData }) {
             const nom = f.properties.nom || f.properties.NAME || ''
             const isSel = selectedDept === nom
             return {
-              fillColor:   isSel ? '#2563eb' : '#cbd5e1',
+              fillColor:   isSel ? '#1e3a8a' : '#cbd5e1',
               fillOpacity: isSel ? 0.9 : 0.7,
               color:       isSel ? '#fff' : C.cyan,
               weight:      isSel ? 2.5 : 1,

@@ -123,7 +123,7 @@ export default function AdminPanel() {
               <div style={{ background: '#f8fafc', borderRadius: 8, padding: '10px 12px', fontSize: 11, color: '#64748b', lineHeight: 1.5, border: '1px solid #e2e8f0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 {form.role === 'ADMIN'
                   ? <><AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2, color: '#d97706' }} /><span>L&apos;administrateur aura accès à toutes les fonctionnalités, y compris la gestion des utilisateurs.</span></>
-                  : <><Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#2563eb' }} /><span>L&apos;analyste peut consulter toutes les données et visualisations, sans accès à l&apos;administration.</span></>
+                  : <><Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#1e3a8a' }} /><span>L&apos;analyste peut consulter toutes les données et visualisations, sans accès à l&apos;administration.</span></>
                 }
               </div>
 
@@ -173,7 +173,7 @@ export default function AdminPanel() {
                             {(u.first_name?.[0] || u.email?.[0] || '?').toUpperCase()}
                           </div>
                           <div>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: u.id === me?.id ? '#2563eb' : '#0f172a' }}>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: u.id === me?.id ? '#1e3a8a' : '#0f172a' }}>
                               {u.first_name} {u.last_name}
                               {u.id === me?.id && <span style={{ fontSize: 10, color: '#64748b', marginLeft: 6 }}>(vous)</span>}
                             </div>

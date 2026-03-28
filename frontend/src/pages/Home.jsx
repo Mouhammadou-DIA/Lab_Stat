@@ -10,7 +10,7 @@ const C = {
   border: '#e2e8f0',
   slab: '#f8fafc',
   track: '#e2e8f0',
-  primary: '#2563eb',
+  primary: '#1e3a8a',
   cyan: '#0891b2',
   violet: '#7c3aed',
 }
@@ -115,7 +115,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
             const neet = getNEET(nom)
             const isSelected = selectedRegion === nom
             return {
-              fillColor:   isSelected ? '#2563eb' : getColor(neet),
+              fillColor:   isSelected ? '#1e3a8a' : getColor(neet),
               fillOpacity: 0.85,
               color:       isSelected ? '#fff' : '#1e293b',
               weight:      isSelected ? 2.5 : 1.5,
@@ -294,7 +294,7 @@ export default function Home() {
                 { color: '#1e5c42', label: '<25%' },
                 { color: '#5c3d10', label: '25–40%' },
                 { color: '#5c1e1e', label: '>40%' },
-                { color: '#2563eb', label: 'Sélection' },
+                { color: '#1e3a8a', label: 'Sélection' },
               ].map(l => (
                 <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: C.muted }}>
                   <div style={{ width: 8, height: 8, background: l.color, borderRadius: 2 }} />
