@@ -5,15 +5,16 @@ import api from '../services/api'
 import deptsGeoJson from '../data/departements.json'
 
 const C = {
-  muted: '#64748b',
-  text: '#334155',
-  heading: '#0f172a',
-  border: '#e2e8f0',
-  slab: '#f8fafc',
-  track: '#e2e8f0',
-  primary: '#1e3a8a',
-  cyan: '#0891b2',
-  violet: '#6366f1',
+  muted:   '#8A7668',
+  text:    '#3A2E24',
+  heading: '#180E05',
+  border:  '#DDD5C8',
+  slab:    '#FAF8F5',
+  track:   '#E2DDD5',
+  primary: '#0C1D3A',
+  cyan:    '#0D7490',
+  violet:  '#5448C8',
+  accent:  '#C04A12',
 }
 
 // ── Tooltip ───────────────────────────────────────────────────────────────────
@@ -236,22 +237,41 @@ export default function Territoire() {
 
   const neetVal   = currentStats?.marche?.taux_neet_moyen
   const neetPct   = neetVal != null ? (neetVal > 1 ? neetVal : neetVal * 100) : null
-  const neetColor = (v) => v == null ? C.muted : v > 40 ? '#e11d48' : v > 25 ? '#0284c7' : '#059669'
+  const neetColor = (v) => v == null ? C.muted : v > 40 ? '#D42B48' : v > 25 ? '#0D7490' : '#166534'
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
 
-      {/* Breadcrumb */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn-secondary" onClick={() => navigate('/')} style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <ArrowLeft size={14} /> Accueil
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.muted }}>
-          <span style={{ cursor: 'pointer', color: selReg ? C.muted : C.heading, fontWeight: selReg ? 400 : 600 }} onClick={() => { setSelReg(''); setSelDep(''); setSelCom(null); setSearchParams({}) }}>Sénégal</span>
-          {selReg && <><span style={{ color: C.border }}>/</span><span style={{ cursor: 'pointer', color: selDep ? C.muted : C.heading, fontWeight: 600 }} onClick={() => { setSelDep(''); setSelCom(null); setSearchParams({ region: selReg }) }}>{selReg}</span></>}
-          {selDep && <><span style={{ color: C.border }}>/</span><span style={{ cursor: 'pointer', color: selCom ? C.muted : C.heading, fontWeight: 600 }} onClick={() => { setSelCom(null) }}>{selDep}</span></>}
-          {selCom && <><span style={{ color: C.border }}>/</span><span style={{ color: C.heading, fontWeight: 600 }}>{selCom}</span></>}
+      {/* Banner + Breadcrumb */}
+      <div className="page-banner">
+        <div>
+          <div className="page-banner-title">
+            {selCom ? selCom : selDep ? `Département de ${selDep}` : selReg ? `Région de ${selReg}` : 'Analyse Territoriale'}
+          </div>
+          <div className="page-banner-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ cursor: 'pointer', color: selReg ? C.muted : C.accent, fontWeight: selReg ? 400 : 700 }}
+              onClick={() => { setSelReg(''); setSelDep(''); setSelCom(null); setSearchParams({}) }}>
+              Sénégal
+            </span>
+            {selReg && <>
+              <span style={{ color: C.border }}>›</span>
+              <span style={{ cursor: 'pointer', color: selDep ? C.muted : C.accent, fontWeight: 600 }}
+                onClick={() => { setSelDep(''); setSelCom(null); setSearchParams({ region: selReg }) }}>{selReg}</span>
+            </>}
+            {selDep && <>
+              <span style={{ color: C.border }}>›</span>
+              <span style={{ cursor: 'pointer', color: selCom ? C.muted : C.accent, fontWeight: 600 }}
+                onClick={() => { setSelCom(null) }}>{selDep}</span>
+            </>}
+            {selCom && <>
+              <span style={{ color: C.border }}>›</span>
+              <span style={{ color: C.heading, fontWeight: 700 }}>{selCom}</span>
+            </>}
+          </div>
         </div>
+        <button className="btn-secondary" onClick={() => navigate('/')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <ArrowLeft size={14} /> Tableau de bord
+        </button>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 18 }}>

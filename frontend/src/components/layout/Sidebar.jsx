@@ -1,22 +1,27 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Map, GitCompare, Settings, LogOut, ChevronRight, Shield, BarChart2 } from 'lucide-react'
+import { LayoutDashboard, Map, GitCompare, Settings, LogOut, ChevronRight, Shield, BarChart2, TrendingUp } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 const NAV = [
-  { to: '/',           icon: LayoutDashboard, label: 'Accueil',      desc: 'Vue nationale' },
-  { to: '/territoire', icon: Map,             label: 'Territoire',   desc: 'Régions & Communes' },
-  { to: '/matching',   icon: GitCompare,      label: 'Matching',     desc: 'Offre vs Demande' },
+  { to: '/',           icon: LayoutDashboard, label: 'Tableau de bord', desc: 'Vue nationale' },
+  { to: '/territoire', icon: Map,             label: 'Territoire',      desc: 'Régions & Communes' },
+  { to: '/matching',   icon: GitCompare,      label: 'Matching',        desc: 'Offre vs Demande' },
 ]
 
-const SIDEBAR = {
-  bg: '#ffffff',
-  border: '#e2e8f0',
-  navMuted: '#64748b',
-  navText: '#334155',
-  activeBg: 'rgba(37, 99, 235, 0.1)',
-  activeBorder: '#2563eb',
-  activeColor: '#2563eb',
-  section: '#94a3b8',
+/* ── Palette sidebar ────────────────────────────────────────────────────── */
+const S = {
+  bg:           '#0C1D3A',           /* bleu marine profond */
+  bgHover:      'rgba(255,255,255,0.07)',
+  border:       'rgba(255,255,255,0.09)',
+  section:      'rgba(255,255,255,0.28)',
+  text:         'rgba(255,255,255,0.60)',
+  textStrong:   'rgba(255,255,255,0.92)',
+  activeBg:     'rgba(192,74,18,0.22)',
+  activeBorder: '#F97316',
+  activeColor:  '#FCA171',           /* terracotta clair */
+  adminBg:      'rgba(212,43,72,0.18)',
+  adminBorder:  '#FB7185',
+  adminColor:   '#FCA5A5',
 }
 
 export default function Sidebar() {
@@ -25,111 +30,192 @@ export default function Sidebar() {
 
   const handleLogout = () => { logout(); navigate('/login') }
 
+  /* Initiales de l'utilisateur */
+  const initials = (() => {
+    const name = user?.full_name || user?.email || ''
+    const parts = name.split(/[\s@]/)
+    return parts.filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join('')
+  })()
+
   return (
     <aside style={{
-      width: 220, flexShrink: 0,
-      background: SIDEBAR.bg,
-      borderRight: `1px solid ${SIDEBAR.border}`,
-      display: 'flex', flexDirection: 'column',
-      height: '100vh', position: 'sticky', top: 0,
+      width: 230,
+      flexShrink: 0,
+      background: S.bg,
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100vh',
+      position: 'sticky',
+      top: 0,
       overflowY: 'auto',
+      borderRight: `1px solid ${S.border}`,
     }}>
-      <div style={{ padding: '16px 16px 14px', borderBottom: `1px solid ${SIDEBAR.border}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img
-            src="/logo.png"
-            alt="3FPT"
-            style={{ height: 40, width: 'auto', flexShrink: 0 }}
-          />
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>3FPT</div>
-            <div style={{ fontSize: 10, color: '#64748b', marginTop: 2, lineHeight: 1.3 }}>Plateforme Décisionnelle</div>
-            <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 1 }}>Sénégal</div>
+
+      {/* ── Logo ─────────────────────────────────────────────────────────── */}
+      <div style={{
+        padding: '20px 18px 16px',
+        borderBottom: `1px solid ${S.border}`,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 11,
+      }}>
+        <div style={{
+          width: 42, height: 42,
+          borderRadius: 10,
+          background: 'rgba(255,255,255,0.1)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
+          border: '1px solid rgba(255,255,255,0.15)',
+          overflow: 'hidden',
+        }}>
+          <img src="/logo.png" alt="3FPT" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+        </div>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1, letterSpacing: '-0.01em' }}>3FPT</div>
+          <div style={{ fontSize: 10, color: S.activeColor, marginTop: 2, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            Plateforme Décisionnelle
           </div>
+          <div style={{ fontSize: 9, color: S.section, marginTop: 1 }}>Sénégal · {new Date().getFullYear()}</div>
         </div>
       </div>
 
-      <nav style={{ flex: 1, padding: '12px 10px' }}>
-        <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: SIDEBAR.section, padding: '4px 6px 10px', fontWeight: 700 }}>
+      {/* ── Navigation ───────────────────────────────────────────────────── */}
+      <nav style={{ flex: 1, padding: '14px 10px' }}>
+        <div style={{
+          fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.14em',
+          color: S.section, padding: '0 8px 10px', fontWeight: 700,
+        }}>
           Navigation
         </div>
+
         {NAV.map(({ to, icon: Icon, label, desc }) => (
           <NavLink key={to} to={to} end={to === '/'}
             style={({ isActive }) => ({
               display: 'flex', alignItems: 'center', gap: 10,
-              padding: '9px 10px', borderRadius: 8, marginBottom: 2,
+              padding: '9px 10px', borderRadius: 9, marginBottom: 2,
               textDecoration: 'none', cursor: 'pointer', transition: 'all 0.15s',
-              background: isActive ? SIDEBAR.activeBg : 'transparent',
-              borderLeft: isActive ? `3px solid ${SIDEBAR.activeBorder}` : '3px solid transparent',
-              color: isActive ? SIDEBAR.activeColor : SIDEBAR.navMuted,
+              background: isActive ? S.activeBg : 'transparent',
+              borderLeft: isActive ? `3px solid ${S.activeBorder}` : '3px solid transparent',
             })}
           >
             {({ isActive }) => (
               <>
-                <Icon size={16} style={{ flexShrink: 0, color: isActive ? SIDEBAR.activeColor : SIDEBAR.navMuted }} />
+                <Icon size={16} style={{ flexShrink: 0, color: isActive ? S.activeColor : S.text }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, color: isActive ? SIDEBAR.activeColor : SIDEBAR.navText }}>{label}</div>
-                  <div style={{ fontSize: 10, color: SIDEBAR.navMuted, marginTop: 1 }}>{desc}</div>
+                  <div style={{ fontSize: 13, fontWeight: isActive ? 700 : 500, color: isActive ? S.activeColor : S.textStrong, lineHeight: 1.2 }}>
+                    {label}
+                  </div>
+                  <div style={{ fontSize: 10, color: S.text, marginTop: 1 }}>{desc}</div>
                 </div>
-                {isActive && <ChevronRight size={12} style={{ flexShrink: 0, opacity: 0.7, color: SIDEBAR.activeColor }} />}
+                {isActive && <ChevronRight size={12} style={{ flexShrink: 0, color: S.activeColor, opacity: 0.8 }} />}
               </>
             )}
           </NavLink>
         ))}
 
+        {/* ── Admin ─────────────────────────────────────────────────────── */}
         {user?.role === 'ADMIN' && (
           <>
-            <div style={{ height: 1, background: SIDEBAR.border, margin: '12px 6px 12px' }} />
-            <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: SIDEBAR.section, padding: '0 6px 10px', fontWeight: 700 }}>
+            <div style={{ height: 1, background: S.border, margin: '14px 8px' }} />
+            <div style={{
+              fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.14em',
+              color: S.section, padding: '0 8px 10px', fontWeight: 700,
+            }}>
               Administration
             </div>
             <NavLink to="/admin-panel"
               style={({ isActive }) => ({
                 display: 'flex', alignItems: 'center', gap: 10,
-                padding: '9px 10px', borderRadius: 8, marginBottom: 2,
+                padding: '9px 10px', borderRadius: 9, marginBottom: 2,
                 textDecoration: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                background: isActive ? 'rgba(225, 29, 72, 0.08)' : 'transparent',
-                borderLeft: isActive ? '3px solid #e11d48' : '3px solid transparent',
+                background: isActive ? S.adminBg : 'transparent',
+                borderLeft: isActive ? `3px solid ${S.adminBorder}` : '3px solid transparent',
               })}
             >
               {({ isActive }) => (
                 <>
-                  <Settings size={16} style={{ flexShrink: 0, color: isActive ? '#e11d48' : SIDEBAR.navMuted }} />
+                  <Settings size={16} style={{ flexShrink: 0, color: isActive ? S.adminColor : S.text }} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, color: isActive ? '#e11d48' : SIDEBAR.navText }}>Administration</div>
-                    <div style={{ fontSize: 10, color: SIDEBAR.navMuted, marginTop: 1 }}>Gestion utilisateurs</div>
+                    <div style={{ fontSize: 13, fontWeight: isActive ? 700 : 500, color: isActive ? S.adminColor : S.textStrong }}>
+                      Administration
+                    </div>
+                    <div style={{ fontSize: 10, color: S.text, marginTop: 1 }}>Gestion utilisateurs</div>
                   </div>
                 </>
               )}
             </NavLink>
           </>
         )}
+
+        {/* ── Stat décorative ───────────────────────────────────────────── */}
+        <div style={{ margin: '20px 4px 4px', padding: '12px 14px', background: 'rgba(255,255,255,0.05)', borderRadius: 10, border: `1px solid ${S.border}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+            <TrendingUp size={12} style={{ color: S.activeColor }} />
+            <span style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: S.section, fontWeight: 700 }}>
+              Données
+            </span>
+          </div>
+          <div style={{ fontSize: 18, fontFamily: 'DM Serif Display, serif', color: '#FFFFFF', lineHeight: 1 }}>100 478</div>
+          <div style={{ fontSize: 10, color: S.text, marginTop: 2 }}>demandes enregistrées</div>
+          <div style={{ marginTop: 8, height: 3, background: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' }}>
+            <div style={{ width: '73%', height: '100%', background: `linear-gradient(90deg, ${S.activeBorder}, ${S.activeColor})`, borderRadius: 2 }} />
+          </div>
+        </div>
       </nav>
 
-      <div style={{ padding: '12px 16px', borderTop: `1px solid ${SIDEBAR.border}` }}>
+      {/* ── Utilisateur ──────────────────────────────────────────────────── */}
+      <div style={{ padding: '12px 14px 14px', borderTop: `1px solid ${S.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: user?.role === 'ADMIN' ? 'rgba(225, 29, 72, 0.12)' : 'rgba(8, 145, 178, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {user?.role === 'ADMIN'
-              ? <Shield size={15} style={{ color: '#e11d48' }} />
-              : <BarChart2 size={15} style={{ color: '#0891b2' }} />}
+          <div style={{
+            width: 34, height: 34, borderRadius: 8, flexShrink: 0,
+            background: user?.role === 'ADMIN'
+              ? 'rgba(251, 113, 133, 0.2)'
+              : 'rgba(192, 74, 18, 0.2)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 12, fontWeight: 800, letterSpacing: '-0.02em',
+            color: user?.role === 'ADMIN' ? '#FCA5A5' : S.activeColor,
+            border: `1px solid ${user?.role === 'ADMIN' ? 'rgba(251,113,133,0.3)' : 'rgba(192,74,18,0.3)'}`,
+          }}>
+            {initials || (user?.role === 'ADMIN' ? <Shield size={14} /> : <BarChart2 size={14} />)}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: SIDEBAR.navText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{
+              fontSize: 12, fontWeight: 700, color: S.textStrong,
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
               {user?.full_name || user?.email || '—'}
             </div>
-            <div style={{ fontSize: 10, color: user?.role === 'ADMIN' ? '#e11d48' : '#0891b2', marginTop: 1, display: 'flex', alignItems: 'center', gap: 4 }}>
-              {user?.role === 'ADMIN' ? 'Administrateur' : 'Analyste'}
+            <div style={{
+              fontSize: 10, marginTop: 2, fontWeight: 600,
+              color: user?.role === 'ADMIN' ? '#FCA5A5' : S.activeColor,
+            }}>
+              {user?.role === 'ADMIN' ? '● Administrateur' : '● Analyste'}
             </div>
           </div>
         </div>
+
         <button onClick={handleLogout} style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-          padding: '7px 10px', background: 'rgba(225, 29, 72, 0.06)', border: '1px solid rgba(225, 29, 72, 0.2)',
-          borderRadius: 8, fontSize: 12, color: '#e11d48', cursor: 'pointer', fontFamily: 'DM Sans, sans-serif',
+          width: '100%',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+          padding: '8px 10px',
+          background: 'rgba(212, 43, 72, 0.1)',
+          border: '1px solid rgba(212, 43, 72, 0.22)',
+          borderRadius: 8,
+          fontSize: 12, fontWeight: 600,
+          color: '#FCA5A5',
+          cursor: 'pointer',
+          fontFamily: 'Plus Jakarta Sans, sans-serif',
           transition: 'all 0.2s',
+          letterSpacing: '0.01em',
         }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(225, 29, 72, 0.1)' }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(225, 29, 72, 0.06)' }}
+          onMouseEnter={e => {
+            e.currentTarget.style.background = 'rgba(212,43,72,0.18)'
+            e.currentTarget.style.borderColor = 'rgba(212,43,72,0.4)'
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.background = 'rgba(212,43,72,0.1)'
+            e.currentTarget.style.borderColor = 'rgba(212,43,72,0.22)'
+          }}
         >
           <LogOut size={13} />
           Se déconnecter

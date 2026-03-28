@@ -5,15 +5,16 @@ import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
 
 const C = {
-  muted: '#64748b',
-  text: '#334155',
-  heading: '#0f172a',
-  border: '#e2e8f0',
-  slab: '#f8fafc',
-  track: '#e2e8f0',
-  primary: '#1e3a8a',
-  cyan: '#0891b2',
-  violet: '#7c3aed',
+  muted:   '#8A7668',
+  text:    '#3A2E24',
+  heading: '#180E05',
+  border:  '#DDD5C8',
+  slab:    '#FAF8F5',
+  track:   '#E2DDD5',
+  primary: '#0C1D3A',
+  cyan:    '#0D7490',
+  violet:  '#5448C8',
+  accent:  '#C04A12',
 }
 
 // ── Tooltip composant ─────────────────────────────────────────────────────────
@@ -102,11 +103,11 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
     }
 
     const getColor = (neet) => {
-      if (neet == null) return '#94a3b8'
-      if (neet < 0.25)  return '#059669'
-      if (neet < 0.40)  return '#0284c7'
-      if (neet < 0.60)  return '#d97706'
-      return '#e11d48'
+      if (neet == null) return '#A89A8C'
+      if (neet < 0.25)  return '#166534'
+      if (neet < 0.40)  return '#0D7490'
+      if (neet < 0.60)  return '#C04A12'
+      return '#D42B48'
     }
 
     const layer = L.geoJSON(regionsGeoJson, {
@@ -117,7 +118,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
         const base  = 8 + Math.min((feature.properties.nb_communes || 20) / 5, 14)
         return L.circleMarker(latlng, {
           radius:      isSel ? base + 5 : base,
-          fillColor:   isSel ? '#1e3a8a' : getColor(neet),
+          fillColor:   isSel ? '#0C1D3A' : getColor(neet),
           fillOpacity: 0.88,
           color:       '#ffffff',
           weight:      isSel ? 3 : 2,
@@ -220,7 +221,7 @@ export default function Home() {
 
   const neetRegion = selected ? getNEETForRegion(selected) : null
   const neetPctRegion = neetRegion != null ? (neetRegion > 1 ? neetRegion : neetRegion * 100) : null
-  const neetColor = (v) => v == null ? C.muted : v > 40 ? '#e11d48' : v > 25 ? '#0284c7' : '#059669'
+  const neetColor = (v) => v == null ? C.muted : v > 40 ? '#D42B48' : v > 25 ? '#0D7490' : '#166534'
 
   // Top régions classées par NEET
   const topRegions = [...marcheParRegion]
@@ -231,13 +232,15 @@ export default function Home() {
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
 
       {/* Bannière */}
-      <div style={{ background: 'linear-gradient(135deg,#ffffff 0%,#f8fafc 100%)', border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, boxShadow: '0 1px 3px rgba(15,23,42,0.06)' }}>
+      <div className="page-banner fade-in">
         <div>
-          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: C.heading }}>
+          <div className="page-banner-title">
             {selected ? `Région de ${selected}` : 'Vue nationale — Sénégal'}
           </div>
-          <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
-            {selected ? 'Sélectionnée · cliquez sur Détail pour une analyse complète' : '14 régions · 46 départements · 558 communes'}
+          <div className="page-banner-sub">
+            {selected
+              ? 'Région sélectionnée · cliquez sur Analyser pour une exploration complète'
+              : '14 régions · 46 départements · 558 communes · données 3FPT'}
           </div>
         </div>
         {selected && (
@@ -253,7 +256,7 @@ export default function Home() {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }} className="fade-in-stagger">
         <KpiCard
           label="Demandes" color="c-orange"
           value={kpis?.total_demandes?.toLocaleString('fr')}
@@ -277,7 +280,7 @@ export default function Home() {
           value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
           sub="jeunes inactifs 15–34 ans" loading={loading}
           badge={kpis?.taux_neet_moyen > 0.35 ? 'Zone critique' : 'Modéré'}
-          badgeColor={kpis?.taux_neet_moyen > 0.35 ? '#e11d48' : '#0284c7'}
+          badgeColor={kpis?.taux_neet_moyen > 0.35 ? '#D42B48' : '#0D7490'}
           tooltip="NEET = Not in Education, Employment or Training. Jeunes ni en emploi, ni en formation. Indicateur clé de vulnérabilité."
         />
         <KpiCard
@@ -300,11 +303,11 @@ export default function Home() {
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               {[
-                { color: '#059669', label: '<25%' },
-                { color: '#0284c7', label: '25–40%' },
-                { color: '#d97706', label: '40–60%' },
-                { color: '#e11d48', label: '>60%' },
-                { color: '#1e3a8a', label: 'Sélection' },
+                { color: '#166534', label: '<25%' },
+                { color: '#0D7490', label: '25–40%' },
+                { color: '#C04A12', label: '40–60%' },
+                { color: '#D42B48', label: '>60%' },
+                { color: '#0C1D3A', label: 'Sélection' },
               ].map(l => (
                 <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: C.muted }}>
                   <div style={{ width: 8, height: 8, background: l.color, borderRadius: 2 }} />
@@ -474,10 +477,10 @@ export default function Home() {
                   const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
                   return (
                     <tr key={i}
-                      style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(30, 58, 138, 0.06)' : 'transparent' }}
+                      style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(12, 29, 58, 0.06)' : 'transparent' }}
                       onClick={() => handleSelectRegion(nom)}
                       onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
-                      onMouseLeave={e => { e.currentTarget.style.background = selected === nom ? 'rgba(30, 58, 138, 0.06)' : 'transparent' }}
+                      onMouseLeave={e => { e.currentTarget.style.background = selected === nom ? 'rgba(12, 29, 58, 0.06)' : 'transparent' }}
                     >
                       <td style={{ padding: '10px 16px', fontFamily: 'DM Mono, monospace', fontSize: 12, color: C.muted }}>#{i + 1}</td>
                       <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: C.heading }}>{nom}</td>

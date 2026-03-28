@@ -3,14 +3,15 @@ import { TrendingDown, ArrowDownUp, Check, Crosshair } from 'lucide-react'
 import api from '../services/api'
 
 const M = {
-  muted: '#64748b',
-  text: '#334155',
-  heading: '#0f172a',
-  border: '#e2e8f0',
-  slab: '#f8fafc',
-  track: '#e2e8f0',
-  primary: '#1e3a8a',
-  cyan: '#0891b2',
+  muted:   '#8A7668',
+  text:    '#3A2E24',
+  heading: '#180E05',
+  border:  '#DDD5C8',
+  slab:    '#FAF8F5',
+  track:   '#E2DDD5',
+  primary: '#0C1D3A',
+  cyan:    '#0D7490',
+  accent:  '#C04A12',
 }
 
 function Skeleton({ w = '100%', h = 20 }) {
@@ -68,26 +69,24 @@ export default function Matching() {
   const filtered = filter === 'all' ? allItems : allItems.filter(i => i.type === filter)
 
   const typeConfig = {
-    gap:      { label: 'Déficit',    color: '#e11d48', bg: 'rgba(225,29,72,0.08)',   Icon: TrendingDown, badge: 'badge-alert', desc: 'Demande > Offre' },
-    tension:  { label: 'Tension',    color: '#0284c7', bg: 'rgba(2,132,199,0.1)',    Icon: ArrowDownUp,  badge: 'badge-warn',  desc: 'Déséquilibre' },
-    adequate: { label: 'Adéquat',    color: '#059669', bg: 'rgba(5,150,105,0.1)',    Icon: Check,         badge: 'badge-ok',   desc: 'Équilibré' },
+    gap:      { label: 'Déficit',  color: '#D42B48', bg: 'rgba(212,43,72,0.07)',   Icon: TrendingDown, badge: 'badge-alert', desc: 'Demande > Offre' },
+    tension:  { label: 'Tension',  color: '#0D7490', bg: 'rgba(13,116,144,0.09)',  Icon: ArrowDownUp,  badge: 'badge-warn',  desc: 'Déséquilibre' },
+    adequate: { label: 'Adéquat',  color: '#166534', bg: 'rgba(22,101,52,0.09)',   Icon: Check,        badge: 'badge-ok',    desc: 'Équilibré' },
   }
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
 
       {/* En-tête */}
-      <div style={{ background: 'linear-gradient(135deg,#ffffff 0%,#f8fafc 100%)', border: `1px solid ${M.border}`, borderRadius: 12, padding: '16px 22px', boxShadow: '0 1px 3px rgba(15,23,42,0.06)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          <div>
-            <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: M.heading }}>Matching Formation — Emploi</div>
-            <div style={{ fontSize: 12, color: M.muted, marginTop: 3 }}>Analyse de l'adéquation entre l'offre de formation et la demande par filière</div>
-          </div>
-          <select className="custom-select" value={region} onChange={e => setRegion(e.target.value)} style={{ fontSize: 13, padding: '8px 32px 8px 14px' }}>
-            <option value="">Tout le Sénégal</option>
-            {regions.map(r => <option key={r.id} value={r.nom}>{r.nom}</option>)}
-          </select>
+      <div className="page-banner fade-in">
+        <div>
+          <div className="page-banner-title">Matching Formation — Emploi</div>
+          <div className="page-banner-sub">Analyse de l'adéquation entre l'offre de formation et la demande par filière</div>
         </div>
+        <select className="custom-select" value={region} onChange={e => setRegion(e.target.value)}>
+          <option value="">Tout le Sénégal</option>
+          {regions.map(r => <option key={r.id} value={r.nom}>{r.nom}</option>)}
+        </select>
       </div>
 
       {/* Résumé KPIs */}
