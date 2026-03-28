@@ -1,8 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Info, X, ChevronRight } from 'lucide-react'
 import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
+
+/* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
+const escHtml = (s) =>
+  String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 const C = {
   muted:   '#8A7668',
@@ -131,11 +136,11 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
         const pct  = neet != null ? `${(neet * 100).toFixed(1)}%` : '—'
         const nc   = getColor(neet)
         lyr.bindTooltip(`
-          <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;min-width:160px;box-shadow:0 4px 20px rgba(15,23,42,0.12)">
-            <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:6px">${nom}</div>
-            <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Taux NEET</div>
-            <div style="font-size:20px;font-weight:700;color:${nc};margin-top:2px">${pct}</div>
-            <div style="font-size:10px;color:#94a3b8;margin-top:4px">${feature.properties.nb_communes || '—'} communes · Cliquez pour analyser</div>
+          <div style="font-family:Plus Jakarta Sans,sans-serif;background:#fff;border:1px solid #DDD5C8;border-radius:10px;padding:10px 14px;min-width:160px;box-shadow:0 4px 20px rgba(24,14,5,0.12)">
+            <div style="font-weight:700;font-size:13px;color:#180E05;margin-bottom:6px">${escHtml(nom)}</div>
+            <div style="font-size:10px;color:#8A7668;text-transform:uppercase;letter-spacing:.05em">Taux NEET</div>
+            <div style="font-size:20px;font-weight:700;color:${escHtml(nc)};margin-top:2px">${escHtml(pct)}</div>
+            <div style="font-size:10px;color:#A89A8C;margin-top:4px">${escHtml(String(feature.properties.nb_communes || '—'))} communes</div>
           </div>
         `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
         lyr.on('click', () => onSelectRegion(nom))
@@ -174,6 +179,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
 // ── Composant principal ───────────────────────────────────────────────────────
 export default function Home() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const [kpis,         setKpis]       = useState(null)
   const [marcheNat,    setMarcheNat]  = useState(null)
@@ -235,21 +241,19 @@ export default function Home() {
       <div className="page-banner fade-in">
         <div>
           <div className="page-banner-title">
-            {selected ? `Région de ${selected}` : 'Vue nationale — Sénégal'}
+            {selected ? t('home.title_region', { name: selected }) : t('home.title_national')}
           </div>
           <div className="page-banner-sub">
-            {selected
-              ? 'Région sélectionnée · cliquez sur Analyser pour une exploration complète'
-              : '14 régions · 46 départements · 558 communes · données 3FPT'}
+            {selected ? t('home.sub_region') : t('home.sub_national')}
           </div>
         </div>
         {selected && (
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn-secondary" onClick={() => { setSelected(null); setRegionData(null) }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <X size={14} /> Désélectionner
+              <X size={14} /> {t('common.deselect')}
             </button>
             <button className="btn-primary" onClick={() => navigate(`/territoire?region=${encodeURIComponent(selected)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              Analyser {selected} <ChevronRight size={16} />
+              {t('common.analyze')} {selected} <ChevronRight size={16} />
             </button>
           </div>
         )}
@@ -258,36 +262,36 @@ export default function Home() {
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }} className="fade-in-stagger">
         <KpiCard
-          label="Demandes" color="c-orange"
+          label={t('kpi.demandes')} color="c-orange"
           value={kpis?.total_demandes?.toLocaleString('fr')}
-          sub="apprenants enregistrés" loading={loading}
-          tooltip="Nombre total de demandes de formation enregistrées dans la base 3FPT"
+          sub={t('kpi.sub_demandes')} loading={loading}
+          tooltip={t('kpi.demandes_tooltip')}
         />
         <KpiCard
-          label="Offres" color="c-teal"
+          label={t('kpi.offres')} color="c-teal"
           value={kpis?.total_offres?.toLocaleString('fr')}
-          sub="formations actives" loading={loading}
-          tooltip="Nombre d'offres de formation proposées par les établissements agréés"
+          sub={t('kpi.sub_offres')} loading={loading}
+          tooltip={t('kpi.offres_tooltip')}
         />
         <KpiCard
-          label="Établissements" color="c-purple"
+          label={t('kpi.etablissements')} color="c-purple"
           value={kpis?.total_etablissements?.toLocaleString('fr')}
-          sub="centres agréés" loading={loading}
-          tooltip="Centres de formation professionnelle répertoriés par le 3FPT"
+          sub={t('kpi.sub_etablissements')} loading={loading}
+          tooltip={t('kpi.etab_tooltip')}
         />
         <KpiCard
-          label="Taux NEET moyen" color="c-red"
+          label={t('kpi.taux_neet_moyen')} color="c-red"
           value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
-          sub="jeunes inactifs 15–34 ans" loading={loading}
-          badge={kpis?.taux_neet_moyen > 0.35 ? 'Zone critique' : 'Modéré'}
+          sub={t('kpi.sub_neet')} loading={loading}
+          badge={kpis?.taux_neet_moyen > 0.35 ? t('kpi.zone_critique') : t('common.moderate')}
           badgeColor={kpis?.taux_neet_moyen > 0.35 ? '#D42B48' : '#0D7490'}
-          tooltip="NEET = Not in Education, Employment or Training. Jeunes ni en emploi, ni en formation. Indicateur clé de vulnérabilité."
+          tooltip={t('kpi.neet_tooltip')}
         />
         <KpiCard
-          label="Communes couvertes" color="c-green"
+          label={t('kpi.communes_couvertes')} color="c-green"
           value={kpis?.communes_avec_offre?.toLocaleString('fr')}
-          sub={`sur ${kpis?.total_communes || 558}`} loading={loading}
-          tooltip="Communes disposant d'au moins une offre de formation à proximité"
+          sub={`${t('kpi.sub_communes')} ${kpis?.total_communes || 558}`} loading={loading}
+          tooltip={t('kpi.communes_tooltip')}
         />
       </div>
 
@@ -299,7 +303,7 @@ export default function Home() {
           <div className="card-header">
             <div className="card-title">
               <span className="dot d-teal" />
-              Carte des Régions — Intensité NEET
+              {t('home.map_title')}
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               {[
@@ -307,7 +311,7 @@ export default function Home() {
                 { color: '#0D7490', label: '25–40%' },
                 { color: '#C04A12', label: '40–60%' },
                 { color: '#D42B48', label: '>60%' },
-                { color: '#0C1D3A', label: 'Sélection' },
+                { color: '#0C1D3A', label: t('home.map_legend_sel') },
               ].map(l => (
                 <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: C.muted }}>
                   <div style={{ width: 8, height: 8, background: l.color, borderRadius: 2 }} />
@@ -331,7 +335,7 @@ export default function Home() {
         {!selected ? (
           <div className="card">
             <div className="card-header">
-              <div className="card-title"><span className="dot d-orange" />Régions — Sélectionnez pour analyser</div>
+              <div className="card-title"><span className="dot d-orange" />{t('home.regions_title')}</div>
             </div>
             <div style={{ padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
               {loading
@@ -364,7 +368,7 @@ export default function Home() {
             {/* NEET région */}
             <div className="card">
               <div className="card-header">
-                <div className="card-title"><span className="dot d-red" />Marché du travail</div>
+                <div className="card-title"><span className="dot d-red" />{t('home.marche_title')}</div>
                 <Tooltip text="Indicateurs agrégés du marché du travail pour cette région">
                   <span style={{ fontSize: 11, color: C.muted, cursor: 'help', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Info size={12} /> {selected}
@@ -388,7 +392,7 @@ export default function Home() {
                           <div style={{ height: '100%', width: `${Math.min(neetPctRegion * 2, 100)}%`, background: neetColor(neetPctRegion), borderRadius: 4, transition: 'width 0.6s' }} />
                         </div>
                         {neetPctRegion > 40 && (
-                          <div className="alert-box">Zone critique — intervention prioritaire requise</div>
+                          <div className="alert-box">{t('home.priority_action')}</div>
                         )}
                       </div>
                     )}
@@ -411,7 +415,7 @@ export default function Home() {
             {/* Adéquation */}
             <div className="card">
               <div className="card-header">
-                <div className="card-title"><span className="dot d-green" />Adéquation offre / demande</div>
+                <div className="card-title"><span className="dot d-green" />{t('home.adequation_title')}</div>
                 <Tooltip text="Rapport entre le nombre d'offres de formation disponibles et la demande exprimée">
                   <Info size={12} style={{ color: C.muted, cursor: 'help' }} />
                 </Tooltip>
@@ -452,18 +456,18 @@ export default function Home() {
           <div className="card-header">
             <div className="card-title">
               <span className="dot d-red" />
-              Classement des régions prioritaires
+              {t('home.ranking_title')}
               <Tooltip text="Régions classées par taux NEET décroissant. Ce classement guide l'allocation des ressources de formation.">
                 <Info size={12} style={{ color: C.cyan, marginLeft: 4, cursor: 'help' }} />
               </Tooltip>
             </div>
-            <span style={{ fontSize: 11, color: C.muted }}>Par taux NEET décroissant</span>
+            <span style={{ fontSize: 11, color: C.muted }}>{t('home.ranking_sub')}</span>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: C.slab }}>
-                  {['Rang', 'Région', 'Taux NEET', 'Communes', 'Risque', 'Action'].map(h => (
+                  {[t('home.col_rang'), t('home.col_region'), t('home.col_neet'), t('home.col_communes'), t('home.col_risk'), t('home.col_action')].map(h => (
                     <th key={h} style={{ padding: '9px 16px', textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: C.muted, fontWeight: 600, borderBottom: `1px solid ${C.border}` }}>{h}</th>
                   ))}
                 </tr>
@@ -474,7 +478,7 @@ export default function Home() {
                   const neet = r.neet_moyen
                   const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
                   const nc   = neetColor(nPct)
-                  const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
+                  const label = nPct == null ? '—' : nPct > 40 ? t('common.critical') : nPct > 25 ? t('common.moderate') : t('common.low')
                   return (
                     <tr key={i}
                       style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(12, 29, 58, 0.06)' : 'transparent' }}
@@ -503,7 +507,7 @@ export default function Home() {
                           onClick={(e) => { e.stopPropagation(); navigate(`/territoire?region=${encodeURIComponent(nom)}`) }}
                           className="btn-secondary" style={{ fontSize: 11, padding: '5px 12px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                         >
-                          Analyser <ChevronRight size={14} />
+                          {t('common.analyze')} <ChevronRight size={14} />
                         </button>
                       </td>
                     </tr>

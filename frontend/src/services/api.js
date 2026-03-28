@@ -2,6 +2,10 @@ import axios from 'axios'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 
+/* Supprime uniquement les clés d'authentification — ne touche pas aux préférences utilisateur */
+const clearAuthStorage = () =>
+  ['access_token', 'refresh_token', 'user'].forEach(k => localStorage.removeItem(k))
+
 const api = axios.create({
   baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
@@ -39,7 +43,7 @@ api.interceptors.response.use(
           original.headers['Authorization'] = `Bearer ${newAccess}`
           return api(original)
         } catch {
-          localStorage.clear()
+          clearAuthStorage()
           window.location.href = '/login'
         }
       } else {

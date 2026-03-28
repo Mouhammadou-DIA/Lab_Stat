@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { TrendingDown, ArrowDownUp, Check, Crosshair } from 'lucide-react'
 import api from '../services/api'
 
@@ -19,6 +20,7 @@ function Skeleton({ w = '100%', h = 20 }) {
 }
 
 export default function Matching() {
+  const { t } = useTranslation()
   const [data,       setData]      = useState(null)
   const [regions,    setRegions]   = useState([])
   const [region,     setRegion]    = useState('')
@@ -69,9 +71,9 @@ export default function Matching() {
   const filtered = filter === 'all' ? allItems : allItems.filter(i => i.type === filter)
 
   const typeConfig = {
-    gap:      { label: 'Déficit',  color: '#D42B48', bg: 'rgba(212,43,72,0.07)',   Icon: TrendingDown, badge: 'badge-alert', desc: 'Demande > Offre' },
-    tension:  { label: 'Tension',  color: '#0D7490', bg: 'rgba(13,116,144,0.09)',  Icon: ArrowDownUp,  badge: 'badge-warn',  desc: 'Déséquilibre' },
-    adequate: { label: 'Adéquat',  color: '#166534', bg: 'rgba(22,101,52,0.09)',   Icon: Check,        badge: 'badge-ok',    desc: 'Équilibré' },
+    gap:      { label: t('matching.type_deficit'),  color: '#D42B48', bg: 'rgba(212,43,72,0.07)',  Icon: TrendingDown, badge: 'badge-alert', desc: t('matching.desc_deficit') },
+    tension:  { label: t('matching.type_tension'),  color: '#0D7490', bg: 'rgba(13,116,144,0.09)', Icon: ArrowDownUp,  badge: 'badge-warn',  desc: t('matching.desc_tension') },
+    adequate: { label: t('matching.type_adequate'), color: '#166534', bg: 'rgba(22,101,52,0.09)',  Icon: Check,        badge: 'badge-ok',    desc: t('matching.desc_adequate') },
   }
 
   return (
@@ -80,11 +82,11 @@ export default function Matching() {
       {/* En-tête */}
       <div className="page-banner fade-in">
         <div>
-          <div className="page-banner-title">Matching Formation — Emploi</div>
-          <div className="page-banner-sub">Analyse de l'adéquation entre l'offre de formation et la demande par filière</div>
+          <div className="page-banner-title">{t('matching.title')}</div>
+          <div className="page-banner-sub">{t('matching.sub')}</div>
         </div>
         <select className="custom-select" value={region} onChange={e => setRegion(e.target.value)}>
-          <option value="">Tout le Sénégal</option>
+          <option value="">{t('common.all_senegal')}</option>
           {regions.map(r => <option key={r.id} value={r.nom}>{r.nom}</option>)}
         </select>
       </div>
@@ -92,10 +94,10 @@ export default function Matching() {
       {/* Résumé KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
         {[
-          { label: 'Score adéquation global', value: data?.score_adequation != null ? `${data.score_adequation}%` : '—', color: M.primary, sub: 'filières demandes couvertes' },
-          { label: 'Filières en déficit', value: gaps.length, color: '#e11d48', sub: 'demande > offre disponible' },
-          { label: 'Filières en tension', value: tensions.length, color: '#0284c7', sub: 'déséquilibre notable' },
-          { label: 'Filières adéquates', value: adequate.length, color: '#059669', sub: 'offre satisfait la demande' },
+          { label: t('matching.score_global'),   value: data?.score_adequation != null ? `${data.score_adequation}%` : '—', color: M.primary, sub: t('matching.sub_score') },
+          { label: t('matching.deficit_count'),  value: gaps.length,     color: '#D42B48', sub: t('matching.sub_deficit') },
+          { label: t('matching.tension_count'),  value: tensions.length, color: '#0D7490', sub: t('matching.sub_tension') },
+          { label: t('matching.adequate_count'), value: adequate.length, color: '#166534', sub: t('matching.sub_adequate') },
         ].map((k, i) => (
           <div key={i} className="kpi-card" style={{ borderTop: `3px solid ${k.color}` }}>
             <div className="kpi-label">{k.label}</div>
@@ -111,7 +113,7 @@ export default function Matching() {
       {data?.score_adequation != null && !loading && (
         <div className="card">
           <div className="card-header">
-            <div className="card-title"><span className="dot d-green" />Score d'adéquation global</div>
+            <div className="card-title"><span className="dot d-green" />{t('matching.score_global')}</div>
             <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: data.score_adequation >= 70 ? '#059669' : data.score_adequation >= 40 ? '#0284c7' : '#e11d48', fontWeight: 700 }}>
               {data.score_adequation}%
             </span>
@@ -143,18 +145,18 @@ export default function Matching() {
 
       {/* Filtres */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 12, color: M.muted }}>Afficher :</span>
+        <span style={{ fontSize: 12, color: M.muted }}>{t('common.show')}</span>
         {[
-          { val: 'all',      label: 'Tout' },
-          { val: 'gap',      label: 'Déficits' },
-          { val: 'tension',  label: 'Tensions' },
-          { val: 'adequate', label: 'Adéquats' },
+          { val: 'all',      label: t('matching.filter_all') },
+          { val: 'gap',      label: t('matching.filter_deficit') },
+          { val: 'tension',  label: t('matching.filter_tension') },
+          { val: 'adequate', label: t('matching.filter_adequate') },
         ].map(f => (
           <button key={f.val} onClick={() => setFilter(f.val)}
             style={{
               padding: '6px 16px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid',
               borderColor: filter === f.val ? M.primary : M.border,
-              background: filter === f.val ? 'rgba(30, 58, 138, 0.1)' : M.slab,
+              background: filter === f.val ? 'rgba(12, 29, 58, 0.1)' : M.slab,
               color: filter === f.val ? M.primary : M.muted,
               transition: 'all 0.2s',
             }}
@@ -170,7 +172,7 @@ export default function Matching() {
       {/* Table matching */}
       <div className="card">
         <div className="card-header">
-          <div className="card-title"><span className="dot d-teal" />Analyse par filière</div>
+          <div className="card-title"><span className="dot d-teal" />{t('common.filiere')}</div>
         </div>
         {loading ? (
           <div style={{ padding: 20 }}>{Array(6).fill(0).map((_, i) => <Skeleton key={i} h={42} style={{ marginBottom: 8 }} />)}</div>
@@ -181,7 +183,7 @@ export default function Matching() {
         ) : (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1.5fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
-              {['Filière / Domaine', 'Demande', 'Offre', 'Ratio', 'Statut'].map(h => (
+              {[t('common.filiere'), t('kpi.demandes'), t('kpi.offres'), 'Ratio', t('common.risk')].map(h => (
                 <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
               ))}
             </div>
@@ -236,10 +238,10 @@ export default function Matching() {
           {(besStats || loadBes) && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
               {[
-                { label: 'Besoins déclarés',   value: besStats?.total,        color: '#7c3aed', sub: 'entreprises demandeuses' },
-                { label: 'Postes à pourvoir',  value: besStats?.total_postes, color: M.primary, sub: 'total postes ouverts' },
-                { label: 'Salaire min moyen',  value: besStats?.salaire_moyen_min ? `${Math.round(besStats.salaire_moyen_min / 1000)}k FCFA` : '—', color: '#059669', sub: 'rémunération plancher' },
-                { label: 'Salaire max moyen',  value: besStats?.salaire_moyen_max ? `${Math.round(besStats.salaire_moyen_max / 1000)}k FCFA` : '—', color: M.cyan,    sub: 'rémunération plafond' },
+                { label: t('matching.besoins_label'),      value: besStats?.total,        color: '#7c3aed', sub: t('matching.recrutement_sub') },
+                { label: t('matching.postes_label'),       value: besStats?.total_postes, color: M.primary, sub: t('matching.postes_label') },
+                { label: t('matching.salaire_min_label'),  value: besStats?.salaire_moyen_min ? `${Math.round(besStats.salaire_moyen_min / 1000)}k FCFA` : '—', color: '#059669', sub: t('matching.salaire_min_label') },
+                { label: t('matching.salaire_max_label'),  value: besStats?.salaire_moyen_max ? `${Math.round(besStats.salaire_moyen_max / 1000)}k FCFA` : '—', color: M.cyan,    sub: t('matching.salaire_max_label') },
               ].map((k, i) => (
                 <div key={i} className="kpi-card" style={{ borderTop: `3px solid ${k.color}` }}>
                   <div className="kpi-label">{k.label}</div>
@@ -257,7 +259,7 @@ export default function Matching() {
           {/* Graphiques + liste */}
           <div className="card">
             <div className="card-header">
-              <div className="card-title"><span className="dot d-purple" />Besoins en recrutement déclarés</div>
+              <div className="card-title"><span className="dot d-purple" />{t('matching.recrutement_title')}</div>
               {besStats && (
                 <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
                   {besStats.total_postes} poste{besStats.total_postes > 1 ? 's' : ''}
@@ -273,7 +275,7 @@ export default function Matching() {
                 {besStats && (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, padding: '14px 18px', borderBottom: `1px solid ${M.border}` }}>
                     <div>
-                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par secteur (postes)</div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>{t('matching.par_secteur_title')}</div>
                       {besStats.par_secteur?.slice(0, 6).map((s, i) => {
                         const max = besStats.par_secteur[0]?.total_postes || 1
                         return (
@@ -288,7 +290,7 @@ export default function Matching() {
                       })}
                     </div>
                     <div>
-                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par filière (postes)</div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>{t('matching.par_filiere_title')}</div>
                       {besStats.par_filiere?.slice(0, 6).map((f, i) => {
                         const max = besStats.par_filiere[0]?.total_postes || 1
                         return (
@@ -309,7 +311,7 @@ export default function Matching() {
                 {besStats && (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, padding: '14px 18px', borderBottom: `1px solid ${M.border}` }}>
                     <div>
-                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par priorité</div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>{t('matching.priorites_title')}</div>
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {besStats.par_priorite?.map((p, i) => {
                           const col = p.priorite === 'Haute' ? '#e11d48' : p.priorite === 'Moyenne' ? '#0284c7' : '#059669'
@@ -323,7 +325,7 @@ export default function Matching() {
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par type de contrat</div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>{t('matching.contrats_title')}</div>
                       {besStats.par_contrat?.map((c, i) => (
                         <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: `1px solid ${M.border}`, fontSize: 12 }}>
                           <span style={{ color: M.text }}>{c.type_contrat}</span>
@@ -336,7 +338,7 @@ export default function Matching() {
 
                 {/* Tableau détail */}
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
-                  {['Poste / Filière', 'Entreprise', 'Postes', 'Contrat', 'Priorité'].map(h => (
+                  {[t('matching.detail_title'), t('matching.col_entreprise'), t('matching.col_postes'), 'Contrat', t('matching.col_priorite')].map(h => (
                     <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
                   ))}
                 </div>
@@ -372,7 +374,7 @@ export default function Matching() {
       {!loading && gaps.length > 0 && (
         <div className="card">
           <div className="card-header">
-            <div className="card-title"><span className="dot d-red" />Recommandations prioritaires</div>
+            <div className="card-title"><span className="dot d-red" />{t('matching.priorites_title')}</div>
           </div>
           <div className="card-body">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

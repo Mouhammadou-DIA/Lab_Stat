@@ -20,7 +20,17 @@ export const authService = {
 
   getCurrentUser() {
     try {
-      return JSON.parse(localStorage.getItem('user'))
+      const raw = localStorage.getItem('user')
+      if (!raw) return null
+      const user = JSON.parse(raw)
+      /* Valider que le rôle est une valeur connue pour éviter l'escalade de privilèges côté client */
+      const KNOWN_ROLES = ['ADMIN', 'ANALYSTE']
+      if (!user || typeof user !== 'object') return null
+      if (user.role && !KNOWN_ROLES.includes(user.role)) {
+        this.logout()
+        return null
+      }
+      return user
     } catch {
       return null
     }

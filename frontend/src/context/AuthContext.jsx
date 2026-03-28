@@ -1,12 +1,20 @@
-import React, { createContext, useContext, useState, useCallback } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import { authService } from '../services/auth'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => authService.getCurrentUser())
-  const [loading, setLoading] = useState(false)
-  const [error, setError]   = useState(null)
+  const [user,    setUser]    = useState(null)
+  /* true pendant la vérification initiale depuis localStorage */
+  const [loading, setLoading] = useState(true)
+  const [error,   setError]   = useState(null)
+
+  /* Initialisation : lire l'utilisateur stocké au montage */
+  useEffect(() => {
+    const stored = authService.getCurrentUser()
+    setUser(stored)
+    setLoading(false)
+  }, [])
 
   const login = useCallback(async (email, password) => {
     setLoading(true)
@@ -30,7 +38,15 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, error, login, logout, isAdmin: user?.role === 'ADMIN' }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      error,
+      login,
+      logout,
+      isAuthenticated: !!user,
+      isAdmin: user?.role === 'ADMIN',
+    }}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,8 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Info, ArrowLeft, Check } from 'lucide-react'
 import api from '../services/api'
 import deptsGeoJson from '../data/departements.json'
+
+/* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
+const escHtml = (s) =>
+  String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 const C = {
   muted:   '#8A7668',
@@ -93,9 +98,9 @@ function DeptMap({ regionNom, selectedDept, onSelectDept }) {
       onEachFeature: (f, lyr) => {
         const nom = f.properties.name || ''
         lyr.bindTooltip(`
-          <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;box-shadow:0 4px 16px rgba(15,23,42,0.10)">
-            <div style="font-weight:700;color:#0f172a;font-size:12px">${nom}</div>
-            <div style="font-size:10px;color:#64748b;margin-top:2px">${f.properties.nb_communes || '—'} communes · Cliquez</div>
+          <div style="font-family:Plus Jakarta Sans,sans-serif;background:#fff;border:1px solid #DDD5C8;border-radius:10px;padding:8px 12px;box-shadow:0 4px 16px rgba(24,14,5,0.10)">
+            <div style="font-weight:700;color:#180E05;font-size:12px">${escHtml(nom)}</div>
+            <div style="font-size:10px;color:#8A7668;margin-top:2px">${escHtml(String(f.properties.nb_communes || '—'))} communes</div>
           </div>
         `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
         lyr.on('click', () => onSelectDept(nom))
@@ -154,6 +159,7 @@ function BarChart({ data, keyLabel, keyValue, color = '#6b7ff0' }) {
 export default function Territoire() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const regionParam = searchParams.get('region') || ''
   const deptParam   = searchParams.get('departement') || ''
@@ -246,7 +252,7 @@ export default function Territoire() {
       <div className="page-banner">
         <div>
           <div className="page-banner-title">
-            {selCom ? selCom : selDep ? `Département de ${selDep}` : selReg ? `Région de ${selReg}` : 'Analyse Territoriale'}
+            {selCom ? selCom : selDep ? `${t('common.departement')} ${selDep}` : selReg ? `${t('common.region')} ${selReg}` : t('territoire.title')}
           </div>
           <div className="page-banner-sub" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ cursor: 'pointer', color: selReg ? C.muted : C.accent, fontWeight: selReg ? 400 : 700 }}
@@ -270,7 +276,7 @@ export default function Territoire() {
           </div>
         </div>
         <button className="btn-secondary" onClick={() => navigate('/')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <ArrowLeft size={14} /> Tableau de bord
+          <ArrowLeft size={14} /> {t('common.back_home')}
         </button>
       </div>
 
@@ -351,9 +357,9 @@ export default function Territoire() {
 
           {!selReg ? (
             <div className="card" style={{ padding: 48, textAlign: 'center' }}>
-              <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: C.heading, marginBottom: 12 }}>Analyse territoriale</div>
+              <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: C.heading, marginBottom: 12 }}>{t('territoire.title')}</div>
               <p style={{ fontSize: 13, color: C.muted, maxWidth: 380, margin: '0 auto', lineHeight: 1.7 }}>
-                Sélectionnez une région dans le menu pour afficher les indicateurs de formation et d'emploi. Naviguez jusqu'au niveau commune pour une analyse fine.
+                {t('territoire.select_region')}
               </p>
             </div>
           ) : (
