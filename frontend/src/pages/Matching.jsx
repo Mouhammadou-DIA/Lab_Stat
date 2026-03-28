@@ -137,7 +137,7 @@ export default function Matching() {
             style={{
               padding: '6px 16px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid',
               borderColor: filter === f.val ? M.primary : M.border,
-              background: filter === f.val ? 'rgba(37, 99, 235, 0.1)' : M.slab,
+              background: filter === f.val ? 'rgba(30, 58, 138, 0.1)' : M.slab,
               color: filter === f.val ? M.primary : M.muted,
               transition: 'all 0.2s',
             }}

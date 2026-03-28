@@ -53,8 +53,8 @@ class Command(BaseCommand):
                 commune = Commune.objects.get(id_commune=row["id_commune"])
 
                 domaine_nom = self.normalize(row["Domaine"])
-                filiere_nom = self.normalize(row["Filiére"])
-                sous_nom    = self.normalize(row["Sous-filiére"])
+                filiere_nom = self.normalize(row["Filière"])
+                sous_nom    = self.normalize(row["Sous-filière"])
 
                 # DOMAINE
                 if domaine_nom not in domaines:
@@ -76,11 +76,11 @@ class Command(BaseCommand):
                         max_id=models.Max("id_f"))["max_id"] or 0) + 1
                     filiere = Filiere.objects.create(
                         id_f=prochain_id,
-                        nom=str(row["Filiére"]).strip(),
+                        nom=str(row["Filière"]).strip(),
                         domaine=domaine
                     )
                     filieres[filiere_key] = filiere
-                    self.stdout.write(f"Filiere creee : {row['Filiére']}")
+                    self.stdout.write(f"Filiere creee : {row['Filière']}")
 
                 filiere = filieres[filiere_key]
 
@@ -91,11 +91,11 @@ class Command(BaseCommand):
                         max_id=models.Max("id_sf"))["max_id"] or 0) + 1
                     sous = SousFiliere.objects.create(
                         id_sf=prochain_id,
-                        nom=str(row["Sous-filiére"]).strip(),
+                        nom=str(row["Sous-filière"]).strip(),
                         filiere=filiere
                     )
                     sous_filieres[sous_key] = sous
-                    self.stdout.write(f"Sous-filiere creee : {row['Sous-filiére']}")
+                    self.stdout.write(f"Sous-filiere creee : {row['Sous-filière']}")
 
                 sous = sous_filieres[sous_key]
 

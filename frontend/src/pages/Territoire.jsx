@@ -413,7 +413,7 @@ export default function Territoire() {
                             const total  = genres.reduce((s, g) => s + (g.count || 0), 0) || 1
                             return genres.map((g, i) => {
                               const pct   = Math.round((g.count || 0) / total * 100)
-                              const color = g.genre === 'Femme' ? '#7c3aed' : '#2563eb'
+                              const color = g.genre === 'Femme' ? '#7c3aed' : '#1e3a8a'
                               return (
                                 <div key={i} style={{ marginBottom: 14 }}>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>

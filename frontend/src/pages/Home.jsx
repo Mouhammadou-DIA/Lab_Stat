@@ -464,10 +464,10 @@ export default function Home() {
                   const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
                   return (
                     <tr key={i}
-                      style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(37, 99, 235, 0.06)' : 'transparent' }}
+                      style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(30, 58, 138, 0.06)' : 'transparent' }}
                       onClick={() => handleSelectRegion(nom)}
                       onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
-                      onMouseLeave={e => { e.currentTarget.style.background = selected === nom ? 'rgba(37, 99, 235, 0.06)' : 'transparent' }}
+                      onMouseLeave={e => { e.currentTarget.style.background = selected === nom ? 'rgba(30, 58, 138, 0.06)' : 'transparent' }}
                     >
                       <td style={{ padding: '10px 16px', fontFamily: 'DM Mono, monospace', fontSize: 12, color: C.muted }}>#{i + 1}</td>
                       <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: C.heading }}>{nom}</td>

@@ -37,6 +37,11 @@ class OffreFormation(models.Model):
     class Meta:
         verbose_name = "Offre de formation"
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['commune'],     name='offre_commune_idx'),
+            models.Index(fields=['filiere'],     name='offre_filiere_idx'),
+            models.Index(fields=['domaine'],     name='offre_domaine_idx'),
+        ]
 
     def __str__(self):
         return f"{self.intitule} - {self.etablissement}"

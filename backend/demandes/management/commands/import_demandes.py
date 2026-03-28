@@ -1,353 +1,95 @@
 import pandas as pd
-import unicodedata
-import re
-
 from django.core.management.base import BaseCommand
-from django.db import models
 from demandes.models import Demande
-from localites.models import Commune
-from domaines.models import Domaine, Filiere, SousFiliere
-
 
 class Command(BaseCommand):
-
-    help = "Importer les demandes depuis Excel avec normalisation complete"
+    help = "Importer les nouvelles demandes"
 
     def add_arguments(self, parser):
         parser.add_argument("filepath", type=str)
-        parser.add_argument(
-            "--offset", type=int, default=0,
-            help="Ligne de départ (pour reprendre un import interrompu)"
-        )
-
-    # ─────────────────────────────────────────────
-    # UTILITAIRES DE BASE
-    # ─────────────────────────────────────────────
-
-    def normalize(self, text):
-        if pd.isna(text):
-            return ""
-        text = str(text).strip()
-        text = unicodedata.normalize("NFKD", text)
-        text = text.encode("ascii", "ignore").decode("ascii")
-        text = text.lower()
-        text = re.sub(r"\s+", " ", text)
-        return text
-
-    def safe_str(self, value):
-        if pd.isna(value):
-            return None
-        val = str(value).strip()
-        return val if val else None
-
-    def safe_decimal(self, value):
-        if pd.isna(value):
-            return None
-        try:
-            return float(str(value).replace(" ", "").replace(",", "."))
-        except Exception:
-            return None
-
-    def safe_date(self, value):
-        if pd.isna(value):
-            return None
-        try:
-            result = pd.to_datetime(value, dayfirst=False, errors="coerce")
-            if pd.isna(result):
-                return None
-            return result.date()
-        except Exception:
-            return None
-
-    def safe_int(self, value):
-        if pd.isna(value):
-            return None
-        try:
-            return int(float(value))
-        except Exception:
-            return None
-
-    # ─────────────────────────────────────────────
-    # NORMALISATIONS METIER
-    # ─────────────────────────────────────────────
-
-    def normalize_genre(self, value):
-        val = self.normalize(value)
-        if val in ["femme", "feminin", "f"]:
-            return "Femme"
-        if val in ["homme", "masculin", "m"]:
-            return "Homme"
-        return None
-
-    def normalize_nationalite(self, value):
-        val = self.normalize(value)
-        if not val or len(val) < 2:
-            return None
-        mots_rejetes = [
-            "emploi", "eligible", "le demandeur", "avoir", "qualification",
-            "ras", "nationalite", "awag", "s2n", "5", "dakar", "bambey",
-            "mbacke", "kaffrine", "kaolack", "gandiaye", "niodior",
-            "sacre", "coeur"
-        ]
-        for mot in mots_rejetes:
-            if mot in val:
-                return None
-        if val.replace(" ", "").isdigit():
-            return None
-        if any(k in val for k in [
-            "senegal", "senegai", "senegaise", "senegalis",
-            "senegqlaise", "snegalaise", "snnegalaise",
-            "senegalaise", "senegalais",
-        ]) or val in ["sn", "sen", "s"]:
-            return "Sénégalaise"
-        TABLE = {
-            "malien": "Malienne", "malienne": "Malienne",
-            "guineen": "Guinéenne", "guineenne": "Guinéenne", "guin": "Guinéenne",
-            "ivoirien": "Ivoirienne", "ivoirienne": "Ivoirienne",
-            "camerounais": "Camerounaise", "camerounaise": "Camerounaise",
-            "beninois": "Béninoise", "beninoise": "Béninoise",
-            "mauritanien": "Mauritanienne", "mauritanienne": "Mauritanienne",
-            "togolais": "Togolaise", "togolaise": "Togolaise",
-            "tchadien": "Tchadienne", "tchadienne": "Tchadienne",
-            "centrafricain": "Centrafricaine",
-            "comorien": "Comorienne", "comorienne": "Comorienne",
-            "congolais": "Congolaise", "congolaise": "Congolaise",
-            "gabonais": "Gabonaise", "gabonaise": "Gabonaise",
-            "nigerien": "Nigérienne", "nigerienne": "Nigérienne",
-            "autre": "Autre",
-        }
-        for cle, valeur in TABLE.items():
-            if cle in val:
-                return valeur
-        return None
-
-    def normalize_statut_etablissement(self, value):
-        val = self.normalize(value)
-        if val in ["prive", "0", "privé"]:
-            return "Privé"
-        if val in ["public"]:
-            return "Public"
-        return self.safe_str(value)
-
-    def normalize_vulnerabilite(self, value):
-        val = self.normalize(value)
-        if not val:
-            return None
-        TABLE = {
-            "aucun": "Aucune", "aucune": "Aucune",
-            "neet": "Jeunes NEET",
-            "jeunes femmes et hommes neet": "Jeunes NEET",
-            "handicap moteur": "Handicap moteur",
-            "handicap visuel": "Handicap visuel",
-            "handicap (visuel": "Handicap (visuel et/ou physique)",
-            "handicap": "Handicap",
-            "detenu": "Détenus", "ex-detenu": "Ex-détenus",
-            "orphelin": "Orphelins",
-            "migrant": "Migrants de retour",
-            "sinistre": "Sinistrés",
-            "daara": "Pensionnaires des daaras",
-            "apprenti": "Apprentis ateliers traditionnels",
-            "jeunes femmes meres": "Jeunes mères NEET",
-            "frontali": "Jeunes NEET zones frontalières",
-        }
-        for cle, valeur in TABLE.items():
-            if cle in val:
-                return valeur
-        return self.safe_str(value)
-
-    def normalize_situation_pro(self, value):
-        val = self.normalize(value)
-        if not val:
-            return None
-        en_emploi   = "en emploi" in val
-        sans_emploi = "sans emploi" in val
-        avec_qualif = "avec qualification" in val
-        sans_qualif = "sans qualification" in val
-        if en_emploi and avec_qualif:   return "En emploi - Avec qualification"
-        if en_emploi and sans_qualif:   return "En emploi - Sans qualification"
-        if sans_emploi and avec_qualif: return "Sans emploi - Avec qualification"
-        if sans_emploi and sans_qualif: return "Sans emploi - Sans qualification"
-        if en_emploi:   return "En emploi"
-        if sans_emploi: return "Sans emploi"
-        if avec_qualif: return "Avec qualification"
-        if sans_qualif: return "Sans qualification"
-        return self.safe_str(value)
-
-    def normalize_labellisation(self, value):
-        val = self.normalize(value)
-        if not val:
-            return None
-        if "niveau 1" in val:   return "Labellisé niveau 1"
-        if "niveau 2" in val:   return "Labellisé niveau 2"
-        if "niveau 3" in val:   return "Labellisé niveau 3"
-        if "processus" in val:  return "En processus de labellisation"
-        if "reserve" in val or "réserve" in val: return "Évalué sous réserve"
-        if "non favorable" in val: return "Évalué : non favorable"
-        if "hors" in val:       return "Hors processus"
-        return self.safe_str(value)
-
-    # ─────────────────────────────────────────────
-    # COMMANDE PRINCIPALE
-    # ─────────────────────────────────────────────
+        parser.add_argument("--offset", type=int, default=0)
 
     def handle(self, *args, **options):
-
         filepath = options["filepath"]
         offset   = options["offset"]
 
-        self.stdout.write(f"Chargement du fichier : {filepath}")
         df_full = pd.read_excel(filepath)
         total   = len(df_full)
-        self.stdout.write(f"Base chargee : {total} lignes")
+        df      = df_full.iloc[offset:].reset_index(drop=True)
+        self.stdout.write(f"Démarrage ligne {offset} — {len(df)} lignes")
 
-        # ── Découpe selon l'offset ───────────────────────────────────────
-        df = df_full.iloc[offset:].reset_index(drop=True)
-        self.stdout.write(f"Démarrage à la ligne {offset} — {len(df)} lignes à traiter")
-
-        # ── Chargement en memoire avec cles normalisees ──────────────────
-        domaines = {self.normalize(d.nom): d for d in Domaine.objects.all()}
-        filieres = {
-            (self.normalize(f.nom), f.domaine_id): f
-            for f in Filiere.objects.select_related("domaine").all()
+        # Mapping colonnes
+        COL = {
+            'sexe':                   'Sexe',
+            'annee_naissance':        'Annee naissance',
+            'region':                 'Région',
+            'departement':            'Département',
+            'commune':                'Commune',
+            'dernier_diplome':        'Dernier Diplôme',
+            'annee_diplome':          'Année du Dernier Diplôme',
+            'situation_professionnelle': 'Situation Professionnelle',
+            'vulnerabilite':          'Vulnérabilité',
+            'domaine':                'Domaine',
+            'filiere':                'Filière',
+            'sous_filiere':           'Sous-Filière',
+            'niv_form_dip':           'niv_form_dip',
+            'annee_source':           'Année',
+            'effectif':               'Effectif',
         }
-        sous_filieres = {
-            (self.normalize(sf.nom), sf.filiere_id): sf
-            for sf in SousFiliere.objects.select_related("filiere").all()
-        }
-        communes = {c.id_commune: c for c in Commune.objects.all()}
 
-        success     = 0
-        errors      = []
-        created_dom = 0
-        created_fil = 0
-        created_sf  = 0
-        batch       = []
-        BATCH_SIZE  = 500
+        batch      = []
+        success    = 0
+        errors     = []
+        BATCH_SIZE = 500
 
         for idx, row in df.iterrows():
             try:
-                # ── COMMUNES ─────────────────────────────────────────────
-                id_etab      = self.safe_int(row.get("id_commune_etablissement"))
-                id_res       = self.safe_int(row.get("id_commune_residence"))
-                commune_etab = communes.get(id_etab) if id_etab else None
-                commune_res  = communes.get(id_res)  if id_res  else None
+                def safe(col):
+                    v = row.get(COL.get(col, col))
+                    if pd.isna(v): return None
+                    return str(v).strip() or None
 
-                # ── DOMAINE ──────────────────────────────────────────────
-                domaine     = None
-                domaine_nom = self.normalize(row.get("domaine", ""))
-                if domaine_nom:
-                    if domaine_nom not in domaines:
-                        prochain_id = (
-                            Domaine.objects.aggregate(max_id=models.Max("id_dom"))["max_id"] or 0
-                        ) + 1
-                        d = Domaine.objects.create(
-                            id_dom=prochain_id, nom=str(row["domaine"]).strip()
-                        )
-                        domaines[domaine_nom] = d
-                        created_dom += 1
-                    domaine = domaines[domaine_nom]
+                def safe_int(col):
+                    v = row.get(COL.get(col, col))
+                    if pd.isna(v): return None
+                    try: return int(float(v))
+                    except: return None
 
-                # ── FILIERE ──────────────────────────────────────────────
-                filiere     = None
-                filiere_nom = self.normalize(row.get("filiere", ""))
-                if filiere_nom and domaine:
-                    filiere_key = (filiere_nom, domaine.pk)
-                    if filiere_key not in filieres:
-                        prochain_id = (
-                            Filiere.objects.aggregate(max_id=models.Max("id_f"))["max_id"] or 0
-                        ) + 1
-                        f = Filiere.objects.create(
-                            id_f=prochain_id,
-                            nom=str(row["filiere"]).strip(),
-                            domaine=domaine
-                        )
-                        filieres[filiere_key] = f
-                        created_fil += 1
-                    filiere = filieres[filiere_key]
+                row_id = safe_int('effectif')  # On utilise l'id de la ligne
+                # L'id vient de la colonne 'id' du fichier
+                id_val = safe_int('id') if 'id' in df.columns else None
 
-                # ── SOUS-FILIERE ─────────────────────────────────────────
-                sous     = None
-                sous_nom = self.normalize(row.get("sous_filiere", ""))
-                if sous_nom and filiere:
-                    sous_key = (sous_nom, filiere.pk)
-                    if sous_key not in sous_filieres:
-                        prochain_id = (
-                            SousFiliere.objects.aggregate(max_id=models.Max("id_sf"))["max_id"] or 0
-                        ) + 1
-                        sf = SousFiliere.objects.create(
-                            id_sf=prochain_id,
-                            nom=str(row["sous_filiere"]).strip(),
-                            filiere=filiere
-                        )
-                        sous_filieres[sous_key] = sf
-                        created_sf += 1
-                    sous = sous_filieres[sous_key]
-
-                # ── AJOUT AU BATCH ───────────────────────────────────────
                 batch.append(Demande(
-                    annee_source              = self.safe_str(row.get("annee_source")),
-                    sigle_etablissement       = self.safe_str(row.get("sigle_etablissement")),
-                    nom_etablissement         = self.safe_str(row.get("nom_etablissement")),
-                    statut_etablissement      = self.normalize_statut_etablissement(row.get("statut_etablissement")),
-                    adresse_etablissement     = self.safe_str(row.get("adresse_etablissement")),
-                    commune_etablissement     = commune_etab,
-                    libelle_formation         = self.safe_str(row.get("libelle_formation")),
-                    type_diplome              = self.safe_str(row.get("type_diplome")),
-                    duree                     = self.safe_str(row.get("duree")),
-                    niveau                    = self.safe_str(row.get("niveau")),
-                    niv_form                  = self.safe_str(row.get("niv_form")),
-                    classe                    = self.safe_str(row.get("classe")),
-                    cout1                     = self.safe_decimal(row.get("cout1")),
-                    cout2                     = self.safe_decimal(row.get("cout2")),
-                    cout3                     = self.safe_decimal(row.get("cout3")),
-                    niveau_requis             = self.safe_str(row.get("niveau_requis")),
-                    filiere                   = filiere,
-                    sous_filiere              = sous,
-                    secteur                   = self.safe_str(row.get("secteur")),
-                    domaine                   = domaine,
-                    labellisation             = self.normalize_labellisation(row.get("labellisation")),
-                    genre                     = self.normalize_genre(row.get("genre")),
-                    date_naissance            = self.safe_date(row.get("date_naissance")),
-                    nationalite               = self.normalize_nationalite(row.get("nationalite")),
-                    vulnerabilite             = self.normalize_vulnerabilite(row.get("vulnerabilite")),
-                    situation_professionnelle = self.normalize_situation_pro(row.get("situation_professionnelle")),
-                    dernier_diplome           = self.safe_str(row.get("dernier_diplome")),
-                    annee_diplome             = self.safe_str(row.get("annee_diplome")),
-                    commune_residence         = commune_res,
+                    id                      = id_val,
+                    sexe                    = safe('sexe'),
+                    annee_naissance         = safe_int('annee_naissance'),
+                    region                  = safe('region'),
+                    departement             = safe('departement'),
+                    commune                 = safe('commune'),
+                    dernier_diplome         = safe('dernier_diplome'),
+                    annee_diplome           = safe('annee_diplome'),
+                    situation_professionnelle = safe('situation_professionnelle'),
+                    vulnerabilite           = safe('vulnerabilite'),
+                    domaine                 = safe('domaine'),
+                    filiere                 = safe('filiere'),
+                    sous_filiere            = safe('sous_filiere'),
+                    niv_form_dip            = safe('niv_form_dip'),
+                    annee_source            = safe('annee_source'),
+                    effectif                = safe_int('effectif') or 1,
                 ))
 
-                # ── INSERT par batch de 500 ──────────────────────────────
                 if len(batch) >= BATCH_SIZE:
                     Demande.objects.bulk_create(batch, ignore_conflicts=True)
-                    success += len(batch)
-                    batch = []
-                    self.stdout.write(f"  {offset + success} / {total} importées...")
+                    success += len(batch); batch = []
+                    self.stdout.write(f"  {offset + success} / {total} importées…")
 
             except Exception as e:
-                errors.append(f"Ligne {offset + idx + 2} : {str(e)}")
+                errors.append(f"Ligne {offset + idx + 2}: {e}")
 
-        # ── Flush du dernier batch ───────────────────────────────────────
         if batch:
             Demande.objects.bulk_create(batch, ignore_conflicts=True)
             success += len(batch)
 
-        # ── RAPPORT FINAL ────────────────────────────────────────────────
-        self.stdout.write("")
-        self.stdout.write("=" * 50)
-        self.stdout.write(self.style.SUCCESS(f"  {success} demandes importees"))
-        if created_dom:
-            self.stdout.write(self.style.WARNING(f"  {created_dom} domaines crees"))
-        if created_fil:
-            self.stdout.write(self.style.WARNING(f"  {created_fil} filieres creees"))
-        if created_sf:
-            self.stdout.write(self.style.WARNING(f"  {created_sf} sous-filieres creees"))
-        self.stdout.write("=" * 50)
-
+        self.stdout.write(self.style.SUCCESS(f"✓ {success} demandes importées"))
         if errors:
-            self.stdout.write(self.style.ERROR(f"\n{len(errors)} erreurs :"))
-            for err in errors[:20]:
-                self.stdout.write(self.style.ERROR(f"  {err}"))
-            if len(errors) > 20:
-                self.stdout.write(self.style.ERROR(f"  ... et {len(errors) - 20} autres"))
-        else:
-            self.stdout.write(self.style.SUCCESS("  Aucune erreur !"))
+            for err in errors[:10]: self.stdout.write(self.style.ERROR(err))

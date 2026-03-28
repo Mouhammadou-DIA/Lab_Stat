@@ -1,7 +1,7 @@
 from django.db import models
 
 class Region(models.Model):
-    nom = models.CharField(max_length=100)
+    nom = models.CharField(max_length=100, unique=True)
 
     class Meta:
         verbose_name = "Région"
@@ -18,6 +18,7 @@ class Departement(models.Model):
     class Meta:
         verbose_name = "Département"
         ordering = ['nom']
+        unique_together = [['nom', 'region']]
 
     def __str__(self):
         return self.nom

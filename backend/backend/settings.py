@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'accounts',
     'stats',
     'django_extensions',
+    'recrutement',
 ]
 
 REST_FRAMEWORK = {
