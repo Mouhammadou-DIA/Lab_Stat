@@ -45,22 +45,22 @@ export default function Login() {
 
   const features = [
     { Icon: MapPinned, label: 'Analyse territoriale', desc: 'Vue nationale, régionale et départementale' },
-    { Icon: BarChart2, label: 'Adéquation formation-emploi', desc: 'Identifier les gaps et tensions par territoire' },
+    { Icon: BarChart2, label: 'Adéquation formation-emploi', desc: 'Identifier les gaps et tensions par territoire' }, // No change here, just context
     { Icon: Target, label: 'Indicateurs NEET', desc: 'Cibler les zones prioritaires d\'intervention' },
   ]
 
   return (
     <div className="min-h-screen flex" style={{ background: '#f1f5f9' }}>
       <div className="hidden lg:flex flex-col justify-between w-1/2 p-14"
-           style={{ background: 'linear-gradient(165deg, #f8fafc 0%, #e8f0fe 55%, #f1f5f9 100%)', borderRight: `1px solid ${PANEL.border}` }}>
+           style={{ background: 'linear-gradient(165deg, #f8fafc 0%, #c8d2e6 55%, #f1f5f9 100%)', borderRight: `1px solid ${PANEL.border}` }}>
         <div>
-          <img src="/logo.svg" alt="3FPT" style={{ height: 52, width: 'auto', display: 'block' }} />
+          <img src="/logo.png" alt="3FPT" style={{ height: 52, width: 'auto', display: 'block' }} />
         </div>
 
         <div>
           <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 42, color: PANEL.heading, lineHeight: 1.15, marginBottom: 20 }}>
             Plateforme<br />
-            <span style={{ color: '#2563eb' }}>Décisionnelle</span>
+            <span style={{ color: '#1a408c' }}>Décisionnelle</span>
           </div>
           <p style={{ fontSize: 15, color: PANEL.muted, lineHeight: 1.7, maxWidth: 380 }}>
             Accédez aux données de la formation professionnelle et de l'emploi au Sénégal pour orienter les décisions stratégiques.
@@ -69,8 +69,8 @@ export default function Login() {
           <div style={{ marginTop: 48, display: 'flex', flexDirection: 'column', gap: 14 }}>
             {features.map(({ Icon: IconComp, label, desc }, i) => (
               <div key={i} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(37, 99, 235, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <IconComp size={20} style={{ color: '#2563eb' }} />
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(26, 64, 140, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <IconComp size={20} style={{ color: '#1a408c' }} />
                 </div>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: PANEL.text }}>{label}</div>
@@ -102,7 +102,7 @@ export default function Login() {
 
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div className="lg:hidden mb-8">
-            <img src="/logo.svg" alt="3FPT" style={{ height: 44, width: 'auto' }} />
+            <img src="/logo.png" alt="3FPT" style={{ height: 44, width: 'auto' }} />
           </div>
 
           <div style={{ marginBottom: 8 }}>
