@@ -110,19 +110,21 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
         }
 
         const layer = L.geoJSON(geojson, {
-          style: (feature) => {
-            const nom  = feature.properties.nom || feature.properties.NAME || feature.properties.region || ''
+          pointToLayer: (feature, latlng) => {
+            const nom = feature.properties.name || ''
             const neet = getNEET(nom)
             const isSelected = selectedRegion === nom
-            return {
+            const baseRadius = 7 + Math.min((feature.properties.nb_communes || 20) / 5, 14)
+            return L.circleMarker(latlng, {
+              radius:      isSelected ? baseRadius + 4 : baseRadius,
               fillColor:   isSelected ? '#1e3a8a' : getColor(neet),
               fillOpacity: 0.85,
               color:       isSelected ? '#fff' : '#1e293b',
               weight:      isSelected ? 2.5 : 1.5,
-            }
+            })
           },
           onEachFeature: (feature, lyr) => {
-            const nom  = feature.properties.nom || feature.properties.NAME || feature.properties.region || ''
+            const nom  = feature.properties.name || ''
             const neet = getNEET(nom)
             const neetStr = neet != null ? `${(neet > 1 ? neet : neet * 100).toFixed(1)}%` : '—'
             const neetColor = neet != null ? (neet > 0.4 ? '#e11d48' : neet > 0.25 ? '#0284c7' : '#059669') : C.muted
@@ -137,13 +139,14 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
             `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
 
             lyr.on('click', () => onSelectRegion(nom))
-            lyr.on('mouseover', () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.95, weight: 2 }) })
-            lyr.on('mouseout',  () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.85, weight: 1.5 }) })
+            lyr.on('mouseover', () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.95 }) })
+            lyr.on('mouseout',  () => { if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.85 }) })
           }
         })
 
         layer.addTo(mapObj.current)
         layerRef.current = layer
+        try { mapObj.current.fitBounds(layer.getBounds(), { padding: [24, 24] }) } catch (_) {}
       })
       .catch(e => console.error('GeoJSON regions:', e))
   }, [marcheParRegion, selectedRegion])

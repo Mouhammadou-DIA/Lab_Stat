@@ -79,18 +79,19 @@ function DeptMap({ regionNom, selectedDept, onSelectDept, statsData }) {
         if (!filtered.features.length) return
 
         const layer = L.geoJSON(filtered, {
-          style: (f) => {
-            const nom = f.properties.nom || f.properties.NAME || ''
+          pointToLayer: (f, latlng) => {
+            const nom = f.properties.name || ''
             const isSel = selectedDept === nom
-            return {
-              fillColor:   isSel ? '#1e3a8a' : '#cbd5e1',
+            return L.circleMarker(latlng, {
+              radius:      isSel ? 14 : 10,
+              fillColor:   isSel ? '#1e3a8a' : '#0891b2',
               fillOpacity: isSel ? 0.9 : 0.7,
-              color:       isSel ? '#fff' : C.cyan,
+              color:       isSel ? '#fff' : '#1e293b',
               weight:      isSel ? 2.5 : 1,
-            }
+            })
           },
           onEachFeature: (f, lyr) => {
-            const nom = f.properties.nom || f.properties.NAME || ''
+            const nom = f.properties.name || ''
             lyr.bindTooltip(`
               <div style="font-family:DM Sans,sans-serif;background:#fff;border:1px solid ${C.border};border-radius:8px;padding:8px 12px;box-shadow:0 4px 16px rgba(15,23,42,0.08)">
                 <div style="font-weight:700;color:${C.heading};font-size:12px">${nom}</div>

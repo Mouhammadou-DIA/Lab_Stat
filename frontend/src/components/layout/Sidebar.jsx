@@ -36,7 +36,7 @@ export default function Sidebar() {
     }}>
       <div style={{ padding: '18px 16px 14px', borderBottom: `1px solid ${SIDEBAR.border}` }}>
         <img
-          src="/logo.svg"
+          src="/logo.png"
           alt="3FPT — Fonds de Formation Professionnelle et Technique"
           style={{ display: 'block', height: 44, width: 'auto', maxWidth: '100%' }}
         />
