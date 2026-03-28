@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
-import { Eye, EyeOff, MapPinned, BarChart2, Target, AlertCircle, ArrowRight, Globe } from 'lucide-react'
+import { Eye, EyeOff, MapPinned, BarChart2, Target, AlertCircle, ArrowRight } from 'lucide-react'
 
 const features = [
   { Icon: MapPinned, label: 'Analyse territoriale', desc: 'Vue nationale, régionale et départementale en temps réel' },
@@ -41,11 +41,11 @@ export default function Login() {
     }
   }
 
-  const toggleLang = () => {
-    const next = i18n.language.startsWith('fr') ? 'en' : 'fr'
-    i18n.changeLanguage(next)
-    localStorage.setItem('lang', next)
+  const setLang = (lang) => {
+    i18n.changeLanguage(lang)
+    localStorage.setItem('lang', lang)
   }
+  const isFr = i18n.language.startsWith('fr')
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
@@ -188,21 +188,35 @@ export default function Login() {
         padding: '48px 32px',
         position: 'relative',
       }}>
-        {/* Langue */}
+        {/* Sélecteur de langue FR / EN */}
         <div style={{ position: 'absolute', top: 24, right: 28 }}>
-          <button onClick={toggleLang} style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            padding: '6px 14px',
+          <div style={{
+            display: 'flex', alignItems: 'center',
             background: '#FFFFFF',
-            border: '1px solid #DDD5C8',
-            borderRadius: 8,
-            color: '#3A2E24', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-            fontFamily: 'Plus Jakarta Sans, sans-serif',
-            transition: 'border-color 0.2s',
+            border: '1.5px solid #DDD5C8',
+            borderRadius: 8, overflow: 'hidden', height: 32,
           }}>
-            <Globe size={13} />
-            {i18n.language.startsWith('fr') ? 'EN' : 'FR'}
-          </button>
+            {[{ code: 'fr', label: 'FR' }, { code: 'en', label: 'EN' }].map(({ code, label }, i) => (
+              <button
+                key={code}
+                onClick={() => setLang(code)}
+                style={{
+                  border: 'none',
+                  borderRight: i === 0 ? '1px solid #DDD5C8' : 'none',
+                  cursor: 'pointer',
+                  padding: '0 12px',
+                  height: '100%',
+                  fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
+                  fontFamily: 'Plus Jakarta Sans, sans-serif',
+                  background: (code === 'fr' ? isFr : !isFr) ? '#0C1D3A' : 'transparent',
+                  color:      (code === 'fr' ? isFr : !isFr) ? '#FFFFFF' : '#8A7668',
+                  transition: 'all 0.15s',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Logo mobile uniquement */}
