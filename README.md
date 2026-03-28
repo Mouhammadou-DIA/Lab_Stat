@@ -2,6 +2,8 @@
 
 Dashboard analytique pour le **Fonds de Financement de la Formation Professionnelle et Technique (3FPT)** du Sénégal. Analyse territoriale, matching formation-emploi et suivi des indicateurs NEET à l'échelle nationale, régionale et communale.
 
+Interface bilingue **FR / EN**, design *Dakar Data Observatory* (palette navy + terracotta), déployée sur Railway (backend) et Vercel (frontend).
+
 ---
 
 ## Stack technique
@@ -12,6 +14,7 @@ Dashboard analytique pour le **Fonds de Financement de la Formation Professionne
 | Base de données | PostgreSQL (Neon) / SQLite (dev local) |
 | Authentification | SimpleJWT (Bearer tokens) |
 | Frontend | React 18 + Vite |
+| Internationalisation | react-i18next (FR / EN) |
 | Cartes | Leaflet 1.9 + CartoDB tiles + GeoJSON Points |
 | Déploiement backend | Railway (Gunicorn) |
 | Déploiement frontend | Vercel |
@@ -39,14 +42,20 @@ Lab_Stat/
     │   │   ├── Home.jsx        # Vue nationale + carte régions colorée par NEET
     │   │   ├── Territoire.jsx  # Drill-down région → département → commune
     │   │   ├── Matching.jsx    # Matching offres/demandes + besoins recrutement
-    │   │   ├── Login.jsx
+    │   │   ├── Login.jsx       # Authentification (panel navy + formulaire blanc)
     │   │   └── AdminPanel.jsx
-    │   ├── components/layout/  # Sidebar, Header, Layout, Footer
-    │   ├── context/            # AuthContext (gestion JWT + refresh)
-    │   └── services/api.js     # Axios avec intercepteur token automatique
+    │   ├── components/layout/  # Sidebar, Header (switcher FR/EN), Layout, Footer
+    │   ├── context/            # AuthContext (JWT + état de chargement initial)
+    │   ├── services/
+    │   │   ├── api.js          # Axios avec intercepteur token + clearAuthStorage()
+    │   │   └── auth.js         # Validation rôle côté client (ADMIN / ANALYSTE)
+    │   ├── data/
+    │   │   ├── regions.json    # GeoJSON régions (bundlé dans Vite)
+    │   │   └── departements.json  # GeoJSON départements (bundlé dans Vite)
+    │   └── i18n.js             # Dictionnaires complets FR / EN
     └── public/
-        ├── geojson/            # Points GeoJSON (régions, depts, communes)
-        └── logo.png            # Logo 3FPT
+        ├── geojson/            # Points GeoJSON servis statiquement (communes)
+        └── logo.png
 ```
 
 ---
@@ -60,7 +69,7 @@ Lab_Stat/
 | Établissements | ~300 | `offres_etablissement` |
 | Marché du travail (NEET) | ~558 communes | `marche_marchetravail` |
 | Potentialités économiques | ~558 communes | `potentialites_potentialite` |
-| Besoins recrutement | 8 | `recrutement_besoin` |
+| Besoins recrutement | variable | `recrutement_besoin` |
 | Régions | 14 | `localites_region` |
 | Départements | 46 | `localites_departement` |
 | Communes | 558 | `localites_commune` |
@@ -105,6 +114,7 @@ python manage.py import_recrutement   data/besoin_recrutement.xlsx
 cd frontend
 npm install
 npm run dev     # http://localhost:3000  (proxy /api → localhost:8000)
+npm run build   # Build de production
 ```
 
 ---
@@ -148,13 +158,22 @@ Documentation interactive Swagger disponible sur `/swagger/`.
 
 ## Cartes Leaflet
 
-Les fichiers GeoJSON dans `frontend/public/geojson/` contiennent des **Points** (centroïdes), non des polygones. Le rendu utilise `L.circleMarker()` via `pointToLayer` :
+Les fichiers GeoJSON dans `frontend/src/data/` (bundlés) et `frontend/public/geojson/` (servis statiquement) contiennent des **Points** (centroïdes), non des polygones. Le rendu utilise `L.circleMarker()` via `pointToLayer` :
 
 - Taille du cercle proportionnelle au nombre de communes (`nb_communes`)
 - Couleur NEET en 4 niveaux : vert `<25%` → bleu `25–40%` → orange `40–60%` → rouge `>60%`
-- Fond de carte **CartoDB Light** (tuiles légères, pas de labels)
-- Zoom automatique sur les marqueurs au chargement (`fitBounds`)
-- Propriété GeoJSON : `name` (pas `nom`), `region`, `nb_communes`
+- Fond de carte **CartoDB Light** (tuiles légères, sans labels)
+- Zoom automatique sur les marqueurs au chargement (`fitBounds`) ; navigation vers une sélection via `setView` (animation fluide)
+- Tooltips sécurisés contre l'injection XSS via `escHtml()`
+
+---
+
+## Sécurité
+
+- **XSS** : toutes les valeurs injectées dans les tooltips Leaflet passent par `escHtml()`
+- **Tokens JWT** : stockés dans `localStorage` ; validation du rôle côté client à chaque lecture (`ADMIN` / `ANALYSTE`)
+- **Déconnexion sélective** : `clearAuthStorage()` retire uniquement les 3 clés auth sans vider tout le `localStorage`
+- **État de chargement initial** : `AuthContext` démarre en `loading: true` pour éviter les flashs d'écran non authentifié
 
 ---
 
@@ -173,4 +192,6 @@ Les fichiers GeoJSON dans `frontend/public/geojson/` contiennent des **Points** 
 - **Matching** : `gaps` = demande > 2× offre · `tensions` = ratio 1–2× · `adequate` = offre ≥ demande
 - **Pagination DRF** : `PAGE_SIZE = 50`. Utiliser `?page_size=100` pour tout récupérer.
 - **GeoJSON** : `feature.properties.name` (pas `.nom`) pour les noms de régions/départements/communes.
+- **GeoJSON bundling** : les fichiers régions et départements sont importés via `src/data/*.json` (Vite ne peut pas importer depuis `public/`).
 - **Taux NEET dans `par_region`** : clé `commune__departement__region__nom` (annotation Django).
+- **i18n** : tout le chrome UI passe par `t()` (react-i18next). Le contenu métier (noms de filières, régions) reste en français depuis l'API.
