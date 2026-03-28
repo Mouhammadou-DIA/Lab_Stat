@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Info, ArrowLeft, Check } from 'lucide-react'
 import api from '../services/api'
+import deptsGeoJson from '../../public/geojson/departements.geojson'
 
 const C = {
   muted: '#64748b',
@@ -47,9 +48,8 @@ function DeptMap({ regionNom, selectedDept, onSelectDept }) {
   const mapRef   = useRef(null)
   const mapObj   = useRef(null)
   const layerRef = useRef(null)
-  const [geoData, setGeoData] = useState(null)
 
-  // ── Étape 1 : init carte + charger GeoJSON ───────────────────────────────────
+  // ── Étape 1 : init carte (une seule fois) ────────────────────────────────────
   useEffect(() => {
     if (mapObj.current) return
     const L = window.L
@@ -61,30 +61,24 @@ function DeptMap({ regionNom, selectedDept, onSelectDept }) {
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
       subdomains: 'abcd', maxZoom: 19,
     }).addTo(map)
-
     mapObj.current = map
-
-    fetch('/geojson/departements.geojson')
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
-      .then(data => setGeoData(data))
-      .catch(e => console.error('GeoJSON depts:', e))
   }, [])
 
   // ── Étape 2 : filtrer et dessiner les marqueurs ───────────────────────────────
   useEffect(() => {
     const L = window.L
-    if (!L || !mapObj.current || !geoData || !regionNom) return
+    if (!L || !mapObj.current || !regionNom) return
 
     if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
 
-    const features = geoData.features.filter(f =>
+    const features = deptsGeoJson.features.filter(f =>
       (f.properties.region || '').toLowerCase().includes(regionNom.toLowerCase())
     )
     if (!features.length) return
 
-    const layer = L.geoJSON({ ...geoData, features }, {
+    const layer = L.geoJSON({ ...deptsGeoJson, features }, {
       pointToLayer: (f, latlng) => {
-        const nom  = f.properties.name || ''
+        const nom   = f.properties.name || ''
         const isSel = selectedDept === nom
         return L.circleMarker(latlng, {
           radius:      isSel ? 14 : 10,
@@ -113,17 +107,15 @@ function DeptMap({ regionNom, selectedDept, onSelectDept }) {
     layerRef.current = layer
 
     if (!selectedDept) {
-      // Initial load ou changement de région : recadrer sur les départements
       try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
     } else {
-      // Sélection : centrer sur le département choisi
       const feat = features.find(f => f.properties.name === selectedDept)
       if (feat) {
         const [lng, lat] = feat.geometry.coordinates
         mapObj.current.setView([lat, lng], Math.max(mapObj.current.getZoom(), 9), { animate: true, duration: 0.5 })
       }
     }
-  }, [geoData, regionNom, selectedDept])
+  }, [regionNom, selectedDept])
 
   return (
     <>

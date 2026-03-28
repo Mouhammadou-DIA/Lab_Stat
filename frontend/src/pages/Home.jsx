@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Info, X, ChevronRight } from 'lucide-react'
 import api from '../services/api'
+import regionsGeoJson from '../../public/geojson/regions.geojson'
 
 const C = {
   muted: '#64748b',
@@ -69,9 +70,8 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
   const mapRef   = useRef(null)
   const mapObj   = useRef(null)
   const layerRef = useRef(null)
-  const [geoData, setGeoData] = useState(null)
 
-  // ── Étape 1 : initialiser la carte + charger le GeoJSON ──────────────────────
+  // ── Étape 1 : initialiser la carte (une seule fois) ───────────────────────────
   useEffect(() => {
     if (mapObj.current) return
     const L = window.L
@@ -81,24 +81,16 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
       center: [14.5, -14.5], zoom: 6,
       zoomControl: true, attributionControl: false,
     })
-    // Fond de carte CartoDB clair (pas de labels, propre)
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
       subdomains: 'abcd', maxZoom: 19,
     }).addTo(map)
-
     mapObj.current = map
-
-    // Charger le GeoJSON immédiatement après init
-    fetch('/geojson/regions.geojson')
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status} — ${r.url}`); return r.json() })
-      .then(data => setGeoData(data))
-      .catch(e => console.error('GeoJSON regions:', e))
   }, [])
 
   // ── Étape 2 : dessiner/mettre à jour les marqueurs ───────────────────────────
   useEffect(() => {
     const L = window.L
-    if (!L || !mapObj.current || !geoData) return
+    if (!L || !mapObj.current) return
 
     if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
 
@@ -117,9 +109,9 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
       return '#e11d48'
     }
 
-    const layer = L.geoJSON(geoData, {
+    const layer = L.geoJSON(regionsGeoJson, {
       pointToLayer: (feature, latlng) => {
-        const nom = feature.properties.name || ''
+        const nom  = feature.properties.name || ''
         const neet = getNEET(nom)
         const isSel = selectedRegion === nom
         const base  = 8 + Math.min((feature.properties.nb_communes || 20) / 5, 14)
@@ -155,17 +147,15 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
     layerRef.current = layer
 
     if (!selectedRegion) {
-      // Initial load: fit tout le Sénégal
       try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
     } else {
-      // Sélection : centrer sur la région choisie sans changer le zoom global
-      const feat = geoData.features.find(f => f.properties.name === selectedRegion)
+      const feat = regionsGeoJson.features.find(f => f.properties.name === selectedRegion)
       if (feat) {
         const [lng, lat] = feat.geometry.coordinates
         mapObj.current.setView([lat, lng], Math.max(mapObj.current.getZoom(), 7), { animate: true, duration: 0.5 })
       }
     }
-  }, [geoData, marcheParRegion, selectedRegion])
+  }, [marcheParRegion, selectedRegion])
 
   return (
     <>
