@@ -18,11 +18,13 @@ function Skeleton({ w = '100%', h = 20 }) {
 }
 
 export default function Matching() {
-  const [data,      setData]      = useState(null)
-  const [regions,   setRegions]   = useState([])
-  const [region,    setRegion]    = useState('')
-  const [loading,   setLoading]   = useState(true)
-  const [filter,    setFilter]    = useState('all')
+  const [data,       setData]      = useState(null)
+  const [regions,    setRegions]   = useState([])
+  const [region,     setRegion]    = useState('')
+  const [loading,    setLoading]   = useState(true)
+  const [filter,     setFilter]    = useState('all')
+  const [besoins,    setBesoins]   = useState([])
+  const [loadBes,    setLoadBes]   = useState(false)
 
   useEffect(() => {
     api.get('/regions/?page_size=100').then(r => setRegions(r.data?.results || r.data || []))
@@ -35,6 +37,15 @@ export default function Matching() {
       .then(r => setData(r.data))
       .catch(console.error)
       .finally(() => setLoading(false))
+  }, [region])
+
+  useEffect(() => {
+    setLoadBes(true)
+    const params = region ? `?region=${encodeURIComponent(region)}&page_size=50` : '?page_size=50'
+    api.get(`/recrutement/${params}`)
+      .then(r => setBesoins(r.data?.results || r.data || []))
+      .catch(() => setBesoins([]))
+      .finally(() => setLoadBes(false))
   }, [region])
 
   const gaps     = data?.gaps || []
@@ -210,6 +221,51 @@ export default function Matching() {
           </>
         )}
       </div>
+
+      {/* Besoins en recrutement */}
+      {(loadBes || besoins.length > 0) && (
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title"><span className="dot d-purple" />Besoins en recrutement déclarés</div>
+            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
+              {besoins.length} besoin{besoins.length > 1 ? 's' : ''}
+            </span>
+          </div>
+          {loadBes ? (
+            <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={36} style={{ marginBottom: 6 }} />)}</div>
+          ) : (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
+                {['Poste / Filière', 'Entreprise', 'Postes', 'Contrat', 'Priorité'].map(h => (
+                  <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
+                ))}
+              </div>
+              {besoins.slice(0, 20).map((b, i) => {
+                const prioriteColor = b.priorite === 'HAUTE' ? '#e11d48' : b.priorite === 'MOYENNE' ? '#0284c7' : '#059669'
+                return (
+                  <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '10px 18px', borderBottom: `1px solid ${M.border}`, alignItems: 'center', transition: 'background 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 500, color: M.heading }}>{b.intitule_poste || '—'}</div>
+                      <div style={{ fontSize: 11, color: M.muted, marginTop: 2 }}>{b.filiere || b.secteur || '—'}</div>
+                    </div>
+                    <div style={{ fontSize: 12, color: M.text }}>{b.entreprise || '—'}</div>
+                    <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>{b.nbr_postes ?? '—'}</div>
+                    <div style={{ fontSize: 11, color: M.muted }}>{b.type_contrat || '—'}</div>
+                    <div>
+                      <span className="badge" style={{ background: `${prioriteColor}18`, color: prioriteColor }}>
+                        {b.priorite || '—'}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Recommandations */}
       {!loading && gaps.length > 0 && (

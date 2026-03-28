@@ -166,6 +166,8 @@ export default function Territoire() {
   const [loadDep,     setLoadDep]   = useState(false)
   const [loadCom,     setLoadCom]   = useState(false)
 
+  const [potReg,      setPotReg]    = useState(null)
+
   // Charger régions
   useEffect(() => {
     api.get('/regions/?page_size=100').then(r => setRegions(r.data?.results || r.data || []))
@@ -173,17 +175,19 @@ export default function Territoire() {
 
   // Charger stats région
   useEffect(() => {
-    if (!selReg) { setStatsReg(null); setDepts([]); return }
-    setLoadReg(true); setStatsReg(null); setSelDep(''); setStatsDep(null); setSelCom(null); setStatsCom(null)
+    if (!selReg) { setStatsReg(null); setDepts([]); setPotReg(null); return }
+    setLoadReg(true); setStatsReg(null); setSelDep(''); setStatsDep(null); setSelCom(null); setStatsCom(null); setPotReg(null)
     const e = encodeURIComponent(selReg)
     Promise.all([
       api.get(`/stats/demandes/?region=${e}`),
       api.get(`/stats/offres/?region=${e}`),
       api.get(`/stats/marche/?region=${e}`),
       api.get(`/departements/?region__nom=${e}&page_size=100`),
-    ]).then(([dem, off, mar, dep]) => {
+      api.get(`/stats/potentialites/?region=${e}`),
+    ]).then(([dem, off, mar, dep, pot]) => {
       setStatsReg({ demandes: dem.data, offres: off.data, marche: mar.data })
       setDepts(dep.data?.results || dep.data || [])
+      setPotReg(pot.data)
     }).catch(console.error).finally(() => setLoadReg(false))
   }, [selReg])
 
@@ -513,6 +517,142 @@ export default function Territoire() {
                   </div>
                 </div>
               </div>
+
+              {/* Données complémentaires */}
+              {currentStats && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+
+                  {/* Vulnérabilités */}
+                  <div className="card">
+                    <div className="card-header">
+                      <div className="card-title"><span className="dot d-red" />Vulnérabilités</div>
+                    </div>
+                    <div className="card-body">
+                      {currentLoading ? Array(4).fill(0).map((_, i) => <Skeleton key={i} h={14} />) :
+                        <BarChart data={currentStats?.demandes?.par_vulnerabilite} keyLabel="vulnerabilite" keyValue="count" color="#e11d48" />
+                      }
+                    </div>
+                  </div>
+
+                  {/* Niveau de formation */}
+                  <div className="card">
+                    <div className="card-header">
+                      <div className="card-title"><span className="dot d-teal" />Niveau de diplôme</div>
+                    </div>
+                    <div className="card-body">
+                      {currentLoading ? Array(4).fill(0).map((_, i) => <Skeleton key={i} h={14} />) :
+                        <BarChart data={currentStats?.demandes?.par_niveau} keyLabel="niv_form_dip" keyValue="count" color="#0891b2" />
+                      }
+                    </div>
+                  </div>
+
+                  {/* Situation professionnelle */}
+                  <div className="card">
+                    <div className="card-header">
+                      <div className="card-title"><span className="dot d-orange" />Situation professionnelle</div>
+                    </div>
+                    <div className="card-body">
+                      {currentLoading ? Array(4).fill(0).map((_, i) => <Skeleton key={i} h={14} />) :
+                        <BarChart data={currentStats?.demandes?.par_situation} keyLabel="situation_professionnelle" keyValue="count" color="#f59e0b" />
+                      }
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Potentialités économiques */}
+              {potReg && (
+                <div className="card">
+                  <div className="card-header">
+                    <div className="card-title">
+                      <span className="dot" style={{ background: '#f59e0b' }} />
+                      Potentialités économiques
+                    </div>
+                    <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: C.muted, background: C.slab, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 10 }}>
+                      {potReg.total} commune{potReg.total > 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div className="card-body">
+                    {/* Secteurs dominants */}
+                    {potReg.top_secteurs?.length > 0 && (
+                      <div style={{ marginBottom: 18 }}>
+                        <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.muted, fontWeight: 700, marginBottom: 10 }}>
+                          Secteurs dominants
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                          {potReg.top_secteurs.slice(0, 14).map((s, i) => {
+                            const palette = ['#f59e0b','#0891b2','#7c3aed','#059669','#e11d48','#0284c7','#9333ea','#16a34a','#d97706','#0e7490','#6d28d9','#065f46','#be123c','#1d4ed8']
+                            const color = palette[i % palette.length]
+                            const maxTotal = potReg.top_secteurs[0]?.total || 1
+                            const pct = Math.round(s.total / maxTotal * 100)
+                            return (
+                              <div key={i} style={{ background: `${color}12`, border: `1px solid ${color}35`, borderRadius: 22, padding: '5px 14px', display: 'flex', alignItems: 'center', gap: 7 }}>
+                                <div style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                                <span style={{ fontSize: 12, fontWeight: 600, color }}>{s.secteur}</span>
+                                <span style={{ fontSize: 10, color: C.muted, fontFamily: 'DM Mono, monospace' }}>{s.total}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        {/* Barre de fréquence top 5 */}
+                        <div style={{ marginTop: 14 }}>
+                          {potReg.top_secteurs.slice(0, 5).map((s, i) => {
+                            const palette = ['#f59e0b','#0891b2','#7c3aed','#059669','#e11d48']
+                            const color = palette[i]
+                            const max = potReg.top_secteurs[0]?.total || 1
+                            return (
+                              <div key={i} className="bar-row">
+                                <div className="bar-label" title={s.secteur}>{s.secteur.slice(0, 22)}</div>
+                                <div className="bar-track">
+                                  <div className="bar-fill" style={{ width: `${Math.round(s.total / max * 100)}%`, background: color }} />
+                                </div>
+                                <div className="bar-num">{s.total}</div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Communes avec leur potentiel */}
+                    {(() => {
+                      const potCommunes = (potReg.toutes || []).filter(p =>
+                        !selDep || (p['commune__departement__nom'] || '').toLowerCase() === selDep.toLowerCase()
+                      )
+                      if (!potCommunes.length) return null
+                      return (
+                        <div>
+                          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.muted, fontWeight: 700, marginBottom: 10 }}>
+                            {selDep ? `Communes de ${selDep}` : 'Communes — potentiel dominant'}
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+                            {potCommunes.slice(0, 30).map((p, i) => {
+                              const secteurs = (p['potentiel_dominant'] || '').split(',').map(s => s.trim()).filter(Boolean)
+                              return (
+                                <div key={i} style={{ background: C.slab, border: `1px solid ${C.border}`, borderRadius: 9, padding: '9px 12px', cursor: selCom === p['commune__nom'] ? 'default' : 'pointer', borderColor: selCom === p['commune__nom'] ? C.cyan : C.border, transition: 'border-color 0.15s' }}
+                                  onClick={() => setSelCom(p['commune__nom'])}
+                                  onMouseEnter={e => { if (selCom !== p['commune__nom']) e.currentTarget.style.borderColor = C.cyan }}
+                                  onMouseLeave={e => { if (selCom !== p['commune__nom']) e.currentTarget.style.borderColor = C.border }}
+                                >
+                                  <div style={{ fontSize: 12, fontWeight: 600, color: selCom === p['commune__nom'] ? C.cyan : C.heading, marginBottom: 5 }}>
+                                    {p['commune__nom']}
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                    {secteurs.slice(0, 3).map((s, j) => (
+                                      <span key={j} style={{ fontSize: 10, background: '#f59e0b18', color: '#92400e', border: '1px solid #f59e0b30', borderRadius: 10, padding: '1px 7px' }}>{s}</span>
+                                    ))}
+                                    {secteurs.length > 3 && <span style={{ fontSize: 10, color: C.muted }}>+{secteurs.length - 3}</span>}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </div>
+                </div>
+              )}
 
               {/* Tableau communes */}
               {selDep && communes.length > 0 && (

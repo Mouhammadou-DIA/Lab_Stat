@@ -34,12 +34,19 @@ export default function Sidebar() {
       height: '100vh', position: 'sticky', top: 0,
       overflowY: 'auto',
     }}>
-      <div style={{ padding: '18px 16px 14px', borderBottom: `1px solid ${SIDEBAR.border}` }}>
-        <img
-          src="/logo.png"
-          alt="3FPT — Fonds de Formation Professionnelle et Technique"
-          style={{ display: 'block', height: 44, width: 'auto', maxWidth: '100%' }}
-        />
+      <div style={{ padding: '16px 16px 14px', borderBottom: `1px solid ${SIDEBAR.border}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <img
+            src="/logo.png"
+            alt="3FPT"
+            style={{ height: 40, width: 'auto', flexShrink: 0 }}
+          />
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>3FPT</div>
+            <div style={{ fontSize: 10, color: '#64748b', marginTop: 2, lineHeight: 1.3 }}>Plateforme Décisionnelle</div>
+            <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 1 }}>Sénégal</div>
+          </div>
+        </div>
       </div>
 
       <nav style={{ flex: 1, padding: '12px 10px' }}>
