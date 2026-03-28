@@ -24,6 +24,7 @@ export default function Matching() {
   const [loading,    setLoading]   = useState(true)
   const [filter,     setFilter]    = useState('all')
   const [besoins,    setBesoins]   = useState([])
+  const [besStats,   setBesStats]  = useState(null)
   const [loadBes,    setLoadBes]   = useState(false)
 
   useEffect(() => {
@@ -41,10 +42,16 @@ export default function Matching() {
 
   useEffect(() => {
     setLoadBes(true)
-    const params = region ? `?region=${encodeURIComponent(region)}&page_size=50` : '?page_size=50'
-    api.get(`/recrutement/${params}`)
-      .then(r => setBesoins(r.data?.results || r.data || []))
-      .catch(() => setBesoins([]))
+    const p = region ? `?region=${encodeURIComponent(region)}` : ''
+    Promise.all([
+      api.get(`/recrutement/${p ? p + '&' : '?'}page_size=50`),
+      api.get(`/stats/recrutement/${p}`),
+    ])
+      .then(([list, stats]) => {
+        setBesoins(list.data?.results || list.data || [])
+        setBesStats(stats.data)
+      })
+      .catch(() => { setBesoins([]); setBesStats(null) })
       .finally(() => setLoadBes(false))
   }, [region])
 
@@ -223,47 +230,142 @@ export default function Matching() {
       </div>
 
       {/* Besoins en recrutement */}
-      {(loadBes || besoins.length > 0) && (
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title"><span className="dot d-purple" />Besoins en recrutement déclarés</div>
-            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
-              {besoins.length} besoin{besoins.length > 1 ? 's' : ''}
-            </span>
-          </div>
-          {loadBes ? (
-            <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={36} style={{ marginBottom: 6 }} />)}</div>
-          ) : (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
-                {['Poste / Filière', 'Entreprise', 'Postes', 'Contrat', 'Priorité'].map(h => (
-                  <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
-                ))}
-              </div>
-              {besoins.slice(0, 20).map((b, i) => {
-                const prioriteColor = b.priorite === 'HAUTE' ? '#e11d48' : b.priorite === 'MOYENNE' ? '#0284c7' : '#059669'
-                return (
-                  <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '10px 18px', borderBottom: `1px solid ${M.border}`, alignItems: 'center', transition: 'background 0.15s' }}
-                    onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
-                  >
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 500, color: M.heading }}>{b.intitule_poste || '—'}</div>
-                      <div style={{ fontSize: 11, color: M.muted, marginTop: 2 }}>{b.filiere || b.secteur || '—'}</div>
+      {(loadBes || besoins.length > 0 || besStats) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+          {/* KPIs recrutement */}
+          {(besStats || loadBes) && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
+              {[
+                { label: 'Besoins déclarés',   value: besStats?.total,        color: '#7c3aed', sub: 'entreprises demandeuses' },
+                { label: 'Postes à pourvoir',  value: besStats?.total_postes, color: M.primary, sub: 'total postes ouverts' },
+                { label: 'Salaire min moyen',  value: besStats?.salaire_moyen_min ? `${Math.round(besStats.salaire_moyen_min / 1000)}k FCFA` : '—', color: '#059669', sub: 'rémunération plancher' },
+                { label: 'Salaire max moyen',  value: besStats?.salaire_moyen_max ? `${Math.round(besStats.salaire_moyen_max / 1000)}k FCFA` : '—', color: M.cyan,    sub: 'rémunération plafond' },
+              ].map((k, i) => (
+                <div key={i} className="kpi-card" style={{ borderTop: `3px solid ${k.color}` }}>
+                  <div className="kpi-label">{k.label}</div>
+                  {loadBes ? <Skeleton h={28} w="50%" /> : (
+                    <div className="kpi-value" style={{ color: k.color }}>
+                      {typeof k.value === 'number' ? k.value.toLocaleString('fr') : (k.value ?? '—')}
                     </div>
-                    <div style={{ fontSize: 12, color: M.text }}>{b.entreprise || '—'}</div>
-                    <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>{b.nbr_postes ?? '—'}</div>
-                    <div style={{ fontSize: 11, color: M.muted }}>{b.type_contrat || '—'}</div>
+                  )}
+                  <div className="kpi-sub">{k.sub}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Graphiques + liste */}
+          <div className="card">
+            <div className="card-header">
+              <div className="card-title"><span className="dot d-purple" />Besoins en recrutement déclarés</div>
+              {besStats && (
+                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
+                  {besStats.total_postes} poste{besStats.total_postes > 1 ? 's' : ''}
+                </span>
+              )}
+            </div>
+
+            {loadBes ? (
+              <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={36} style={{ marginBottom: 6 }} />)}</div>
+            ) : (
+              <>
+                {/* Graphiques secteur + filière */}
+                {besStats && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, padding: '14px 18px', borderBottom: `1px solid ${M.border}` }}>
                     <div>
-                      <span className="badge" style={{ background: `${prioriteColor}18`, color: prioriteColor }}>
-                        {b.priorite || '—'}
-                      </span>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par secteur (postes)</div>
+                      {besStats.par_secteur?.slice(0, 6).map((s, i) => {
+                        const max = besStats.par_secteur[0]?.total_postes || 1
+                        return (
+                          <div key={i} className="bar-row">
+                            <div className="bar-label" title={s.secteur}>{(s.secteur || '').slice(0, 20)}</div>
+                            <div className="bar-track">
+                              <div className="bar-fill" style={{ width: `${Math.round(s.total_postes / max * 100)}%`, background: '#7c3aed' }} />
+                            </div>
+                            <div className="bar-num">{s.total_postes}</div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par filière (postes)</div>
+                      {besStats.par_filiere?.slice(0, 6).map((f, i) => {
+                        const max = besStats.par_filiere[0]?.total_postes || 1
+                        return (
+                          <div key={i} className="bar-row">
+                            <div className="bar-label" title={f.filiere}>{(f.filiere || '').slice(0, 20)}</div>
+                            <div className="bar-track">
+                              <div className="bar-fill" style={{ width: `${Math.round(f.total_postes / max * 100)}%`, background: M.cyan }} />
+                            </div>
+                            <div className="bar-num">{f.total_postes}</div>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
-                )
-              })}
-            </>
-          )}
+                )}
+
+                {/* Priorités + contrats */}
+                {besStats && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, padding: '14px 18px', borderBottom: `1px solid ${M.border}` }}>
+                    <div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par priorité</div>
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                        {besStats.par_priorite?.map((p, i) => {
+                          const col = p.priorite === 'Haute' ? '#e11d48' : p.priorite === 'Moyenne' ? '#0284c7' : '#059669'
+                          return (
+                            <div key={i} style={{ background: `${col}12`, border: `1px solid ${col}35`, borderRadius: 20, padding: '5px 14px', textAlign: 'center' }}>
+                              <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'DM Mono, monospace', color: col }}>{p.count}</div>
+                              <div style={{ fontSize: 10, color: col, fontWeight: 600 }}>{p.priorite}</div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>Par type de contrat</div>
+                      {besStats.par_contrat?.map((c, i) => (
+                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: `1px solid ${M.border}`, fontSize: 12 }}>
+                          <span style={{ color: M.text }}>{c.type_contrat}</span>
+                          <span style={{ fontFamily: 'DM Mono, monospace', color: M.cyan, fontWeight: 600 }}>{c.count}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Tableau détail */}
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
+                  {['Poste / Filière', 'Entreprise', 'Postes', 'Contrat', 'Priorité'].map(h => (
+                    <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
+                  ))}
+                </div>
+                {besoins.map((b, i) => {
+                  const prioriteColor = b.priorite === 'Haute' ? '#e11d48' : b.priorite === 'Moyenne' ? '#0284c7' : '#059669'
+                  return (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '10px 18px', borderBottom: `1px solid ${M.border}`, alignItems: 'center', transition: 'background 0.15s' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 500, color: M.heading }}>{b.intitule_poste || '—'}</div>
+                        <div style={{ fontSize: 11, color: M.muted, marginTop: 2 }}>{b.filiere || b.secteur || '—'}</div>
+                      </div>
+                      <div style={{ fontSize: 12, color: M.text }}>{b.entreprise || '—'}</div>
+                      <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>{b.nbr_postes ?? '—'}</div>
+                      <div style={{ fontSize: 11, color: M.muted }}>{b.type_contrat || '—'}</div>
+                      <div>
+                        <span className="badge" style={{ background: `${prioriteColor}18`, color: prioriteColor }}>
+                          {b.priorite || '—'}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
+              </>
+            )}
+          </div>
         </div>
       )}
 

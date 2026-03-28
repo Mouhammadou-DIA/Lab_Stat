@@ -1,7 +1,7 @@
 """
 stats/views.py — Endpoints analytiques dashboard 3FPT
 """
-from django.db.models import Count, Avg, Q, Min, Max
+from django.db.models import Count, Avg, Q, Min, Max, Sum
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
@@ -9,6 +9,7 @@ from demandes.models      import Demande
 from offres.models        import OffreFormation, Etablissement
 from marche.models        import MarcheTravail
 from potentialites.models import Potentialite
+from recrutement.models   import BesoinRecrutement
 from localites.models     import Commune, Region, Departement
 from accounts.permissions import IsAnalyste
 
@@ -343,6 +344,78 @@ class PotentialitesStatsView(APIView):
             'top_secteurs': top_secteurs[:20],
             'par_region'  : par_region,
             'toutes'      : toutes,
+        })
+
+
+class RecrutementStatsView(APIView):
+    """GET /api/stats/recrutement/"""
+    permission_classes = [IsAnalyste]
+
+    def get(self, request):
+        qs = BesoinRecrutement.objects.all()
+
+        region      = request.query_params.get('region')
+        departement = request.query_params.get('departement')
+        secteur     = request.query_params.get('secteur')
+
+        if region:
+            qs = qs.filter(region__iexact=region)
+        if departement:
+            qs = qs.filter(departement__iexact=departement)
+        if secteur:
+            qs = qs.filter(secteur__iexact=secteur)
+
+        par_region = [
+            {'region': r['region'], 'count': r['count'], 'total_postes': r['total_postes']}
+            for r in qs.filter(region__isnull=False).exclude(region='')
+                       .values('region')
+                       .annotate(count=Count('id'), total_postes=Sum('nbr_postes'))
+                       .order_by('-total_postes')
+        ]
+
+        par_secteur = [
+            {'secteur': r['secteur'], 'count': r['count'], 'total_postes': r['total_postes']}
+            for r in qs.filter(secteur__isnull=False).exclude(secteur='')
+                       .values('secteur')
+                       .annotate(count=Count('id'), total_postes=Sum('nbr_postes'))
+                       .order_by('-total_postes')[:15]
+        ]
+
+        par_filiere = [
+            {'filiere': r['filiere'], 'count': r['count'], 'total_postes': r['total_postes']}
+            for r in qs.filter(filiere__isnull=False).exclude(filiere='')
+                       .values('filiere')
+                       .annotate(count=Count('id'), total_postes=Sum('nbr_postes'))
+                       .order_by('-total_postes')[:15]
+        ]
+
+        par_priorite = [
+            {'priorite': r['priorite'], 'count': r['count']}
+            for r in qs.values('priorite').annotate(count=Count('id')).order_by('-count')
+        ]
+
+        par_contrat = [
+            {'type_contrat': r['type_contrat'], 'count': r['count']}
+            for r in qs.filter(type_contrat__isnull=False).exclude(type_contrat='')
+                       .values('type_contrat').annotate(count=Count('id')).order_by('-count')
+        ]
+
+        agg = qs.aggregate(
+            total_postes=Sum('nbr_postes'),
+            salaire_moyen_min=Avg('salaire_min'),
+            salaire_moyen_max=Avg('salaire_max'),
+        )
+
+        return Response({
+            'total'             : qs.count(),
+            'total_postes'      : agg['total_postes'] or 0,
+            'salaire_moyen_min' : round(agg['salaire_moyen_min'] or 0, 0),
+            'salaire_moyen_max' : round(agg['salaire_moyen_max'] or 0, 0),
+            'par_region'        : par_region,
+            'par_secteur'       : par_secteur,
+            'par_filiere'       : par_filiere,
+            'par_priorite'      : par_priorite,
+            'par_contrat'       : par_contrat,
         })
 
 

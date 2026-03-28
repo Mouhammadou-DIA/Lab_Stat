@@ -7,5 +7,6 @@ urlpatterns = [
     path('offres/',        views.OffresStatsView.as_view(),        name='stats-offres'),
     path('marche/',        views.MarcheStatsView.as_view(),        name='stats-marche'),
     path('potentialites/', views.PotentialitesStatsView.as_view(), name='stats-potentialites'),
+    path('recrutement/',   views.RecrutementStatsView.as_view(),   name='stats-recrutement'),
     path('matching/',      views.MatchingView.as_view(),           name='stats-matching'),
 ]
