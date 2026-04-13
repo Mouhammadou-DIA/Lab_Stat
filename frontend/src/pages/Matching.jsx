@@ -21,23 +21,34 @@ function Skeleton({ w = '100%', h = 20 }) {
 }
 
 function ExportMenu({ onExcel, onPDF, style = {} }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen]           = useState(false)
+  const [busy, setBusy]           = useState(false)
+  const [busyLabel, setBusyLabel] = useState('')
+
+  const run = async (fn, label) => {
+    setOpen(false)
+    setBusy(true)
+    setBusyLabel(label)
+    try { await fn() } finally { setBusy(false); setBusyLabel('') }
+  }
+
   return (
     <div style={{ position: 'relative', ...style }}>
       <button
-        onClick={() => setOpen(o => !o)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', border: `1px solid ${M.border}`, background: M.slab, color: M.muted, transition: 'all 0.15s' }}
-        onMouseEnter={e => { e.currentTarget.style.borderColor = M.cyan; e.currentTarget.style.color = M.cyan }}
-        onMouseLeave={e => { if (!open) { e.currentTarget.style.borderColor = M.border; e.currentTarget.style.color = M.muted } }}
+        onClick={() => !busy && setOpen(o => !o)}
+        disabled={busy}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: busy ? 'wait' : 'pointer', border: `1px solid ${M.border}`, background: M.slab, color: busy ? M.cyan : M.muted, transition: 'all 0.15s' }}
+        onMouseEnter={e => { if (!busy) { e.currentTarget.style.borderColor = M.cyan; e.currentTarget.style.color = M.cyan } }}
+        onMouseLeave={e => { if (!open && !busy) { e.currentTarget.style.borderColor = M.border; e.currentTarget.style.color = M.muted } }}
       >
-        <Download size={13} /> Exporter
+        <Download size={13} /> {busy ? busyLabel : 'Exporter'}
       </button>
-      {open && (
+      {open && !busy && (
         <>
           <div style={{ position: 'fixed', inset: 0, zIndex: 99 }} onClick={() => setOpen(false)} />
-          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${M.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${M.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 170, overflow: 'hidden' }}>
             {onExcel && (
-              <button onClick={() => { onExcel(); setOpen(false) }}
+              <button onClick={() => run(onExcel, 'Excel…')}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: M.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
@@ -45,7 +56,7 @@ function ExportMenu({ onExcel, onPDF, style = {} }) {
               </button>
             )}
             {onPDF && (
-              <button onClick={() => { onPDF(); setOpen(false) }}
+              <button onClick={() => run(onPDF, 'PDF…')}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: M.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>

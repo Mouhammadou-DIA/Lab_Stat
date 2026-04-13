@@ -48,23 +48,35 @@ function Tooltip({ text, children }) {
 
 // ── Export Menu ───────────────────────────────────────────────────────────────
 function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen]       = useState(false)
+  const [busy, setBusy]       = useState(false)
+  const [busyLabel, setBusyLabel] = useState('')
+
+  const run = async (fn, label) => {
+    setOpen(false)
+    setBusy(true)
+    setBusyLabel(label)
+    try { await fn() } finally { setBusy(false); setBusyLabel('') }
+  }
+
   return (
     <div style={{ position: 'relative', ...style }}>
       <button
-        onClick={() => setOpen(o => !o)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', border: `1px solid ${C.border}`, background: C.slab, color: C.muted, transition: 'all 0.15s' }}
-        onMouseEnter={e => { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan }}
-        onMouseLeave={e => { if (!open) { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted } }}
+        onClick={() => !busy && setOpen(o => !o)}
+        disabled={busy}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: busy ? 'wait' : 'pointer', border: `1px solid ${C.border}`, background: C.slab, color: busy ? C.cyan : C.muted, transition: 'all 0.15s' }}
+        onMouseEnter={e => { if (!busy) { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan } }}
+        onMouseLeave={e => { if (!open && !busy) { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted } }}
       >
-        <Download size={13} /> Exporter
+        <Download size={13} />
+        {busy ? busyLabel : 'Exporter'}
       </button>
-      {open && (
+      {open && !busy && (
         <>
           <div style={{ position: 'fixed', inset: 0, zIndex: 99 }} onClick={() => setOpen(false)} />
-          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 170, overflow: 'hidden' }}>
             {onExcel && (
-              <button onClick={() => { onExcel(); setOpen(false) }}
+              <button onClick={() => run(onExcel, 'Excel…')}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
@@ -72,7 +84,7 @@ function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
               </button>
             )}
             {onPDF && (
-              <button onClick={() => { onPDF(); setOpen(false) }}
+              <button onClick={() => run(onPDF, 'PDF…')}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
@@ -80,7 +92,7 @@ function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
               </button>
             )}
             {onPNG && (
-              <button onClick={() => { onPNG(); setOpen(false) }}
+              <button onClick={() => run(onPNG, 'Image…')}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
@@ -137,7 +149,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
       zoomControl: true, attributionControl: false,
     })
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd', maxZoom: 19,
+      subdomains: 'abcd', maxZoom: 19, crossOrigin: 'anonymous',
     }).addTo(map)
     mapObj.current = map
   }, [])
