@@ -158,7 +158,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
 
     const getColor = (neet) => {
       if (neet == null) return '#A89A8C'
-      if (neet < 0.25)  return '#166534'
+      if (neet < 0.20)  return '#166534'
       if (neet < 0.40)  return '#0D7490'
       if (neet < 0.60)  return '#C04A12'
       return '#D42B48'
@@ -277,7 +277,7 @@ export default function Home() {
 
   const neetRegion = selected ? getNEETForRegion(selected) : null
   const neetPctRegion = neetRegion != null ? (neetRegion > 1 ? neetRegion : neetRegion * 100) : null
-  const neetColor = (v) => v == null ? C.muted : v > 40 ? '#D42B48' : v > 25 ? '#0D7490' : '#166534'
+  const neetColor = (v) => v == null ? C.muted : v > 60 ? '#D42B48' : v > 40 ? '#C04A12' : v > 20 ? '#0D7490' : '#166534'
 
   // Top régions classées par NEET
   const topRegions = [...marcheParRegion]
@@ -292,7 +292,7 @@ export default function Home() {
         const nom  = r['commune__departement__region__nom'] || r.region || '—'
         const neet = r.neet_moyen
         const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
-        const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
+        const label = nPct == null ? '—' : nPct > 60 ? 'Critique' : nPct > 40 ? 'Élevé' : nPct > 20 ? 'Modéré' : 'Faible'
         return {
           'Rang':             `#${i + 1}`,
           'Région':           nom,
@@ -312,7 +312,7 @@ export default function Home() {
         const nom  = r['commune__departement__region__nom'] || r.region || '—'
         const neet = r.neet_moyen
         const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
-        const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
+        const label = nPct == null ? '—' : nPct > 60 ? 'Critique' : nPct > 40 ? 'Élevé' : nPct > 20 ? 'Modéré' : 'Faible'
         return [`#${i + 1}`, nom, nPct != null ? `${nPct.toFixed(1)}%` : '—', r.nb_communes || '—', label]
       })
     exportToPDF(columns, rows, 'Classement NEET par Région — Sénégal', 'classement_neet_regions')
@@ -370,8 +370,8 @@ export default function Home() {
           label={t('kpi.taux_neet_moyen')} color="c-red"
           value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
           sub={t('kpi.sub_neet')} loading={loading}
-          badge={kpis?.taux_neet_moyen > 0.35 ? t('kpi.zone_critique') : t('common.moderate')}
-          badgeColor={kpis?.taux_neet_moyen > 0.35 ? '#D42B48' : '#0D7490'}
+          badge={kpis?.taux_neet_moyen > 0.60 ? t('kpi.zone_critique') : kpis?.taux_neet_moyen > 0.40 ? 'Élevé' : t('common.moderate')}
+          badgeColor={kpis?.taux_neet_moyen > 0.60 ? '#D42B48' : kpis?.taux_neet_moyen > 0.40 ? '#C04A12' : '#0D7490'}
           tooltip={t('kpi.neet_tooltip')}
         />
         <KpiCard
@@ -394,8 +394,8 @@ export default function Home() {
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               {[
-                { color: '#166534', label: '<25%' },
-                { color: '#0D7490', label: '25–40%' },
+                { color: '#166534', label: '<20%' },
+                { color: '#0D7490', label: '20–40%' },
                 { color: '#C04A12', label: '40–60%' },
                 { color: '#D42B48', label: '>60%' },
                 { color: '#0C1D3A', label: t('home.map_legend_sel') },
@@ -570,7 +570,7 @@ export default function Home() {
                   const neet = r.neet_moyen
                   const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
                   const nc   = neetColor(nPct)
-                  const label = nPct == null ? '—' : nPct > 40 ? t('common.critical') : nPct > 25 ? t('common.moderate') : t('common.low')
+                  const label = nPct == null ? '—' : nPct > 60 ? t('common.critical') : nPct > 40 ? 'Élevé' : nPct > 20 ? t('common.moderate') : t('common.low')
                   return (
                     <tr key={i}
                       style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(12, 29, 58, 0.06)' : 'transparent' }}

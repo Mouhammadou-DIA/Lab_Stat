@@ -311,7 +311,7 @@ export default function Territoire() {
 
   const neetVal   = currentStats?.marche?.taux_neet_moyen
   const neetPct   = neetVal != null ? (neetVal > 1 ? neetVal : neetVal * 100) : null
-  const neetColor = (v) => v == null ? C.muted : v > 40 ? '#D42B48' : v > 25 ? '#0D7490' : '#166534'
+  const neetColor = (v) => v == null ? C.muted : v > 60 ? '#D42B48' : v > 40 ? '#C04A12' : v > 20 ? '#0D7490' : '#166534'
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
@@ -458,7 +458,7 @@ export default function Territoire() {
                 <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 20, color: C.heading }}>{currentLabel}</div>
                 {neetPct != null && (
                   <span className="badge" style={{ background: `${neetColor(neetPct)}22`, color: neetColor(neetPct), padding: '5px 14px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    NEET {neetPct.toFixed(1)}% — {neetPct > 40 ? 'Zone critique' : neetPct > 25 ? 'Modéré' : <><Check size={14} strokeWidth={2.5} /> Favorable</>}
+                    NEET {neetPct.toFixed(1)}% — {neetPct > 60 ? 'Zone critique' : neetPct > 40 ? 'Zone élevée' : neetPct > 20 ? 'Modéré' : <><Check size={14} strokeWidth={2.5} /> Favorable</>}
                   </span>
                 )}
               </div>
@@ -603,7 +603,7 @@ export default function Territoire() {
                           ))}
 
                           {neetPct != null && neetPct > 40 && (
-                            <div className="alert-box">Zone critique NEET — intervention prioritaire requise</div>
+                            <div className="alert-box">{neetPct > 60 ? 'Zone critique NEET — intervention prioritaire requise' : 'Zone élevée NEET — suivi renforcé recommandé'}</div>
                           )}
 
                           {currentStats.marche.par_region?.[0]?.commune__departement__region__nom && (
