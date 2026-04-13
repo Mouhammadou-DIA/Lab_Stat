@@ -337,8 +337,20 @@ export default function Home() {
     exportToPDF(columns, rows, 'Classement NEET par Région — Sénégal', 'classement_neet_regions')
   }
 
-  const handleMapPNG = () => exportMapToImage(mapContainerRef.current, 'carte_neet_senegal')
-  const handleMapPDF = () => exportMapToPDF(mapContainerRef.current, 'Carte NEET — Sénégal', 'carte_neet_senegal')
+  const mapExportOptions = {
+    title:   selected ? `Carte NEET — ${selected}` : 'Carte NEET — Sénégal',
+    context: selected ? `Région sélectionnée : ${selected}` : 'Vue nationale — toutes régions',
+    stats: kpis ? [
+      { label: 'NEET moyen',          value: `${(kpis.taux_neet_moyen  * 100).toFixed(1)}%`, accent: '#C04A12' },
+      { label: 'Taux emploi moyen',   value: `${(kpis.taux_emploi_moyen * 100).toFixed(1)}%`, accent: '#166534' },
+      { label: 'Communes critiques',  value: kpis.communes_critiques,  accent: '#D42B48' },
+      { label: 'Communes élevées',    value: kpis.communes_elevees,    accent: '#C04A12' },
+      { label: 'Total communes',      value: kpis.total_communes,      accent: '#0D7490' },
+    ] : [],
+  }
+
+  const handleMapPNG = () => exportMapToImage(mapContainerRef.current, 'carte_neet_senegal', mapExportOptions)
+  const handleMapPDF = () => exportMapToPDF(mapContainerRef.current, 'carte_neet_senegal', mapExportOptions)
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">

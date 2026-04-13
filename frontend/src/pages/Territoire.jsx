@@ -321,8 +321,28 @@ export default function Territoire() {
     exportToPDF(columns, rows, `Communes — ${selDep || selReg || 'Territoire'}`, `communes_${(selDep || 'territoire').replace(/\s+/g, '_').toLowerCase()}`)
   }
 
-  const handleMapPNG = () => exportMapToImage(deptMapContainerRef.current, `carte_departements_${(selReg || 'senegal').replace(/\s+/g, '_').toLowerCase()}`)
-  const handleMapPDF = () => exportMapToPDF(deptMapContainerRef.current, `Carte des Départements — ${selReg || 'Sénégal'}`, `carte_departements_${(selReg || 'senegal').replace(/\s+/g, '_').toLowerCase()}`)
+  const slug = (selReg || 'senegal').replace(/\s+/g, '_').toLowerCase()
+  const neetRegPct = statsReg?.marche?.taux_neet_moyen != null
+    ? ((statsReg.marche.taux_neet_moyen > 1 ? statsReg.marche.taux_neet_moyen : statsReg.marche.taux_neet_moyen * 100)).toFixed(1) + '%'
+    : '—'
+  const emploiRegPct = statsReg?.marche?.taux_emploi_moyen != null
+    ? ((statsReg.marche.taux_emploi_moyen > 1 ? statsReg.marche.taux_emploi_moyen : statsReg.marche.taux_emploi_moyen * 100)).toFixed(1) + '%'
+    : '—'
+
+  const deptMapExportOptions = {
+    title:   `Carte des Départements — ${selReg || 'Sénégal'}`,
+    context: selReg ? `Région : ${selReg}` : 'Vue nationale',
+    stats: statsReg ? [
+      { label: 'Taux NEET',         value: neetRegPct,                           accent: '#C04A12' },
+      { label: 'Taux emploi',       value: emploiRegPct,                          accent: '#166534' },
+      { label: 'Demandes',          value: statsReg.demandes?.total?.toLocaleString('fr') ?? '—', accent: '#7c3aed' },
+      { label: 'Offres',            value: statsReg.offres?.total?.toLocaleString('fr')   ?? '—', accent: '#0D7490' },
+      { label: 'Nb départements',   value: depts.length || '—',                  accent: '#0C1D3A' },
+    ] : [],
+  }
+
+  const handleMapPNG = () => exportMapToImage(deptMapContainerRef.current, `carte_departements_${slug}`, deptMapExportOptions)
+  const handleMapPDF = () => exportMapToPDF(deptMapContainerRef.current, `carte_departements_${slug}`, deptMapExportOptions)
 
   const currentStats   = statsCom || statsDep || statsReg
   const currentLabel   = selCom || selDep || selReg || 'Sénégal'
