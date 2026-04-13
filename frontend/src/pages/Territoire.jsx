@@ -54,19 +54,27 @@ function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
   const [open, setOpen]           = useState(false)
   const [busy, setBusy]           = useState(false)
   const [busyLabel, setBusyLabel] = useState('')
+  const [menuPos, setMenuPos]     = useState({ top: 0, right: 0 })
+  const btnRef                    = useRef(null)
+
+  const toggle = () => {
+    if (busy) return
+    if (!open && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect()
+      setMenuPos({ top: r.bottom + 6, right: window.innerWidth - r.right })
+    }
+    setOpen(o => !o)
+  }
 
   const run = async (fn, label) => {
     setOpen(false)
-    setBusy(true)
-    setBusyLabel(label)
+    setBusy(true); setBusyLabel(label)
     try { await fn() } finally { setBusy(false); setBusyLabel('') }
   }
 
   return (
     <div style={{ position: 'relative', ...style }}>
-      <button
-        onClick={() => !busy && setOpen(o => !o)}
-        disabled={busy}
+      <button ref={btnRef} onClick={toggle} disabled={busy}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: busy ? 'wait' : 'pointer', border: `1px solid ${C.border}`, background: C.slab, color: busy ? C.cyan : C.muted, transition: 'all 0.15s' }}
         onMouseEnter={e => { if (!busy) { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan } }}
         onMouseLeave={e => { if (!open && !busy) { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted } }}
@@ -75,8 +83,8 @@ function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
       </button>
       {open && !busy && (
         <>
-          <div style={{ position: 'fixed', inset: 0, zIndex: 99 }} onClick={() => setOpen(false)} />
-          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 170, overflow: 'hidden' }}>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 9998 }} onClick={() => setOpen(false)} />
+          <div style={{ position: 'fixed', top: menuPos.top, right: menuPos.right, background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.15)', zIndex: 9999, minWidth: 170, overflow: 'hidden' }}>
             {onExcel && (
               <button onClick={() => run(onExcel, 'Excel…')}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
