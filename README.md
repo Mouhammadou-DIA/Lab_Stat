@@ -16,6 +16,7 @@ Interface bilingue **FR / EN**, design *Dakar Data Observatory* (palette navy + 
 | Frontend | React 18 + Vite |
 | Internationalisation | react-i18next (FR / EN) |
 | Cartes | Leaflet 1.9 + CartoDB tiles + GeoJSON Points |
+| Export données | xlsx (Excel), jspdf + jspdf-autotable (PDF), html2canvas (capture carte) |
 | Déploiement backend | Railway (Gunicorn) |
 | Déploiement frontend | Vercel |
 
@@ -48,7 +49,8 @@ Lab_Stat/
     │   ├── context/            # AuthContext (JWT + état de chargement initial)
     │   ├── services/
     │   │   ├── api.js          # Axios avec intercepteur token + clearAuthStorage()
-    │   │   └── auth.js         # Validation rôle côté client (ADMIN / ANALYSTE)
+    │   │   ├── auth.js         # Validation rôle côté client (ADMIN / ANALYSTE)
+    │   │   └── export.js       # Fonctions d'export : Excel, PDF, carte PNG/PDF
     │   ├── data/
     │   │   ├── regions.json    # GeoJSON régions (bundlé dans Vite)
     │   │   └── departements.json  # GeoJSON départements (bundlé dans Vite)
@@ -73,6 +75,71 @@ Lab_Stat/
 | Régions | 14 | `localites_region` |
 | Départements | 46 | `localites_departement` |
 | Communes | 558 | `localites_commune` |
+
+---
+
+## Indicateurs produits
+
+### KPIs nationaux (`/api/stats/kpis/`)
+
+| Indicateur | Description |
+|---|---|
+| `total_demandes` | Nombre total de demandes de formation |
+| `total_offres` | Nombre total d'offres de formation disponibles |
+| `total_etablissements` | Nombre d'établissements de formation |
+| `taux_neet_moyen` | Taux NEET moyen national (décimal 0–1) |
+| `taux_emploi_moyen` | Taux d'emploi moyen national |
+| `communes_avec_offre` | Communes couvertes par au moins une offre |
+| `communes_critiques` | Communes avec NEET ≥ 60% |
+| `communes_elevees` | Communes avec 40% ≤ NEET < 60% |
+
+### Classification NEET des communes
+
+| Niveau | Seuil | Couleur carte |
+|---|---|---|
+| Faible | NEET < 20% | Vert `#166534` |
+| Modéré | 20% ≤ NEET < 40% | Cyan `#0D7490` |
+| Élevé | 40% ≤ NEET < 60% | Orange `#C04A12` |
+| Critique | NEET ≥ 60% | Rouge `#D42B48` |
+
+> Les taux sont stockés en **décimal** (ex : `0.486` = 48,6 %). Multiplier × 100 pour l'affichage.
+
+### Matching formation–emploi (`/api/stats/matching/`)
+
+| Catégorie | Condition | Interprétation |
+|---|---|---|
+| `adequate` | `demandes ≤ offres` | L'offre couvre ou dépasse la demande |
+| `tension` | `1 < ratio ≤ 2` | La demande dépasse légèrement l'offre |
+| `gap` (déficit) | `ratio > 2` ou `offres = 0` | Grave sous-couverture ou filière sans offre |
+
+`score_adequation` = % des filières avec demande qui possèdent au moins une offre (0–100).
+
+### Autres indicateurs disponibles
+
+| Endpoint | Ventilations produites |
+|---|---|
+| `/stats/demandes/` | par genre, domaine, filière, niveau diplôme, vulnérabilité, situation professionnelle, région, commune, année |
+| `/stats/offres/` | par domaine, filière, produit, durée, établissement, coût moyen, région, commune |
+| `/stats/marche/` | NEET moyen/min/max, taux emploi, distribution par catégorie, top communes, par région |
+| `/stats/potentialites/` | secteurs dominants, par région, liste communes |
+| `/stats/recrutement/` | total postes, salaires moyens, par secteur/filière/priorité/contrat/région |
+
+---
+
+## Export des données
+
+Chaque tableau et carte du dashboard dispose d'un bouton **Exporter** :
+
+| Localisation | Excel | PDF | Image PNG |
+|---|---|---|---|
+| Home — Classement NEET régions | ✅ | ✅ | — |
+| Home — Carte NEET Sénégal | — | ✅ | ✅ |
+| Matching — Tableau matching filières | ✅ | ✅ | — |
+| Matching — Tableau besoins recrutement | ✅ | ✅ | — |
+| Territoire — Tableau communes | ✅ | ✅ | — |
+| Territoire — Carte départements | — | ✅ | ✅ |
+
+Les exports PDF incluent un en-tête bleu 3FPT, le titre, la date de génération et la numérotation des pages. La capture des cartes utilise `html2canvas` (import dynamique) avec `crossOrigin: 'anonymous'` sur les tuiles CartoDB pour respecter les contraintes CORS.
 
 ---
 
@@ -158,11 +225,11 @@ Documentation interactive Swagger disponible sur `/swagger/`.
 
 ## Cartes Leaflet
 
-Les fichiers GeoJSON dans `frontend/src/data/` (bundlés) et `frontend/public/geojson/` (servis statiquement) contiennent des **Points** (centroïdes), non des polygones. Le rendu utilise `L.circleMarker()` via `pointToLayer` :
+Les fichiers GeoJSON dans `frontend/src/data/` contiennent des **Points** (centroïdes), non des polygones. Le rendu utilise `L.circleMarker()` via `pointToLayer` :
 
 - Taille du cercle proportionnelle au nombre de communes (`nb_communes`)
-- Couleur NEET en 4 niveaux : vert `<25%` → bleu `25–40%` → orange `40–60%` → rouge `>60%`
-- Fond de carte **CartoDB Light** (tuiles légères, sans labels)
+- Couleur NEET en 4 niveaux alignés sur la classification backend : vert `<20%` → cyan `20–40%` → orange `40–60%` → rouge `≥60%`
+- Fond de carte **CartoDB Light** (`crossOrigin: 'anonymous'` pour compatibilité export)
 - Zoom automatique sur les marqueurs au chargement (`fitBounds`) ; navigation vers une sélection via `setView` (animation fluide)
 - Tooltips sécurisés contre l'injection XSS via `escHtml()`
 
@@ -189,9 +256,11 @@ Les fichiers GeoJSON dans `frontend/src/data/` (bundlés) et `frontend/public/ge
 ## Notes développeur
 
 - **Taux NEET stockés en décimal** : `0.486` = 48,6 %. Toujours multiplier × 100 pour l'affichage.
-- **Matching** : `gaps` = demande > 2× offre · `tensions` = ratio 1–2× · `adequate` = offre ≥ demande
+- **Classification NEET** : 4 niveaux cohérents entre backend et frontend — faible < 20 %, modéré 20–40 %, élevé 40–60 %, critique ≥ 60 %.
+- **Matching** : `gaps` = demande > 2× offre · `tensions` = ratio 1–2× · `adequate` = offre ≥ demande.
 - **Pagination DRF** : `PAGE_SIZE = 50`. Utiliser `?page_size=100` pour tout récupérer.
-- **GeoJSON** : `feature.properties.name` (pas `.nom`) pour les noms de régions/départements/communes.
-- **GeoJSON bundling** : les fichiers régions et départements sont importés via `src/data/*.json` (Vite ne peut pas importer depuis `public/`).
-- **Taux NEET dans `par_region`** : clé `commune__departement__region__nom` (annotation Django).
+- **GeoJSON** : `feature.properties.name` (pas `.nom`) pour les noms de régions/départements.
+- **GeoJSON bundling** : les fichiers régions et départements sont importés via `src/data/*.json` (import Vite statique).
+- **Taux NEET dans `par_region`** : clé `commune__departement__region__nom` (annotation Django ORM).
+- **Export carte** : `html2canvas` est chargé en import dynamique (`await import('html2canvas')`). Les tuiles CartoDB sont déclarées avec `crossOrigin: 'anonymous'` pour autoriser la lecture des pixels par le canvas. Le menu dropdown des exports utilise `position: fixed` + `getBoundingClientRect()` pour passer au-dessus des couches Leaflet (z-index 400–1000).
 - **i18n** : tout le chrome UI passe par `t()` (react-i18next). Le contenu métier (noms de filières, régions) reste en français depuis l'API.
