@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, X, ChevronRight } from 'lucide-react'
+import { Info, X, ChevronRight, FileSpreadsheet, FileText, Image, Download } from 'lucide-react'
 import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
+import { exportToExcel, exportToPDF, exportMapToImage, exportMapToPDF } from '../services/export'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
 const escHtml = (s) =>
@@ -45,6 +46,54 @@ function Tooltip({ text, children }) {
   )
 }
 
+// ── Export Menu ───────────────────────────────────────────────────────────────
+function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ position: 'relative', ...style }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', border: `1px solid ${C.border}`, background: C.slab, color: C.muted, transition: 'all 0.15s' }}
+        onMouseEnter={e => { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan }}
+        onMouseLeave={e => { if (!open) { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted } }}
+      >
+        <Download size={13} /> Exporter
+      </button>
+      {open && (
+        <>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 99 }} onClick={() => setOpen(false)} />
+          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+            {onExcel && (
+              <button onClick={() => { onExcel(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <FileSpreadsheet size={14} style={{ color: '#059669' }} /> Excel (.xlsx)
+              </button>
+            )}
+            {onPDF && (
+              <button onClick={() => { onPDF(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <FileText size={14} style={{ color: '#e11d48' }} /> PDF (.pdf)
+              </button>
+            )}
+            {onPNG && (
+              <button onClick={() => { onPNG(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <Image size={14} style={{ color: '#0891b2' }} /> Image (.png)
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 function Skeleton({ w = '100%', h = 20 }) {
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6 }} />
@@ -72,7 +121,7 @@ function KpiCard({ label, value, sub, color, badge, badgeColor, loading, tooltip
 }
 
 // ── Carte Leaflet ─────────────────────────────────────────────────────────────
-function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
+function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, containerRef }) {
   const mapRef   = useRef(null)
   const mapObj   = useRef(null)
   const layerRef = useRef(null)
@@ -165,7 +214,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion }) {
 
   return (
     <>
-      <div ref={mapRef} style={{ height: 420, borderRadius: '0 0 12px 12px' }} />
+      <div ref={(el) => { mapRef.current = el; if (containerRef) containerRef.current = el }} style={{ height: 420, borderRadius: '0 0 12px 12px' }} />
       <style>{`
         .leaflet-custom-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; }
         .leaflet-tooltip-top::before { display: none !important; }
@@ -187,6 +236,7 @@ export default function Home() {
   const [loading,      setLoading]    = useState(true)
   const [loadingReg,   setLoadingReg] = useState(false)
   const [regionData,   setRegionData] = useState(null)
+  const mapContainerRef = useRef(null)
 
   // Chargement national
   useEffect(() => {
@@ -233,6 +283,43 @@ export default function Home() {
   const topRegions = [...marcheParRegion]
     .sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0))
     .slice(0, 8)
+
+  // ── Export handlers ───────────────────────────────────────────────────────
+  const handleExcelNEET = () => {
+    const rows = [...marcheParRegion]
+      .sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0))
+      .map((r, i) => {
+        const nom  = r['commune__departement__region__nom'] || r.region || '—'
+        const neet = r.neet_moyen
+        const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
+        const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
+        return {
+          'Rang':             `#${i + 1}`,
+          'Région':           nom,
+          'Taux NEET (%)':    nPct != null ? parseFloat(nPct.toFixed(1)) : '—',
+          'Nb Communes':      r.nb_communes || '—',
+          'Niveau de risque': label,
+        }
+      })
+    exportToExcel(rows, 'classement_neet_regions')
+  }
+
+  const handlePDFNEET = () => {
+    const columns = ['Rang', 'Région', 'Taux NEET (%)', 'Nb Communes', 'Niveau de risque']
+    const rows = [...marcheParRegion]
+      .sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0))
+      .map((r, i) => {
+        const nom  = r['commune__departement__region__nom'] || r.region || '—'
+        const neet = r.neet_moyen
+        const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
+        const label = nPct == null ? '—' : nPct > 40 ? 'Critique' : nPct > 25 ? 'Modéré' : 'Faible'
+        return [`#${i + 1}`, nom, nPct != null ? `${nPct.toFixed(1)}%` : '—', r.nb_communes || '—', label]
+      })
+    exportToPDF(columns, rows, 'Classement NEET par Région — Sénégal', 'classement_neet_regions')
+  }
+
+  const handleMapPNG = () => exportMapToImage(mapContainerRef.current, 'carte_neet_senegal')
+  const handleMapPDF = () => exportMapToPDF(mapContainerRef.current, 'Carte NEET — Sénégal', 'carte_neet_senegal')
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
@@ -318,6 +405,7 @@ export default function Home() {
                   {l.label}
                 </div>
               ))}
+              {!loading && <ExportMenu onPNG={handleMapPNG} onPDF={handleMapPDF} />}
             </div>
           </div>
           {loading ? (
@@ -327,6 +415,7 @@ export default function Home() {
               marcheParRegion={marcheParRegion}
               selectedRegion={selected}
               onSelectRegion={handleSelectRegion}
+              containerRef={mapContainerRef}
             />
           )}
         </div>
@@ -461,7 +550,10 @@ export default function Home() {
                 <Info size={12} style={{ color: C.cyan, marginLeft: 4, cursor: 'help' }} />
               </Tooltip>
             </div>
-            <span style={{ fontSize: 11, color: C.muted }}>{t('home.ranking_sub')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 11, color: C.muted }}>{t('home.ranking_sub')}</span>
+              <ExportMenu onExcel={handleExcelNEET} onPDF={handlePDFNEET} />
+            </div>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>

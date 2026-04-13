@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, ArrowLeft, Check } from 'lucide-react'
+import { Info, ArrowLeft, Check, Download, FileSpreadsheet, FileText, Image } from 'lucide-react'
 import api from '../services/api'
 import deptsGeoJson from '../data/departements.json'
+import { exportToExcel, exportToPDF, exportMapToImage, exportMapToPDF } from '../services/export'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
 const escHtml = (s) =>
@@ -49,8 +50,55 @@ function Skeleton({ w = '100%', h = 20 }) {
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6, marginBottom: 6 }} />
 }
 
+function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ position: 'relative', ...style }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', border: `1px solid ${C.border}`, background: C.slab, color: C.muted, transition: 'all 0.15s' }}
+        onMouseEnter={e => { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan }}
+        onMouseLeave={e => { if (!open) { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted } }}
+      >
+        <Download size={13} /> Exporter
+      </button>
+      {open && (
+        <>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 99 }} onClick={() => setOpen(false)} />
+          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+            {onExcel && (
+              <button onClick={() => { onExcel(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <FileSpreadsheet size={14} style={{ color: '#059669' }} /> Excel (.xlsx)
+              </button>
+            )}
+            {onPDF && (
+              <button onClick={() => { onPDF(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <FileText size={14} style={{ color: '#e11d48' }} /> PDF (.pdf)
+              </button>
+            )}
+            {onPNG && (
+              <button onClick={() => { onPNG(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <Image size={14} style={{ color: '#0891b2' }} /> Image (.png)
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 // ── Carte Leaflet département ─────────────────────────────────────────────────
-function DeptMap({ regionNom, selectedDept, onSelectDept }) {
+function DeptMap({ regionNom, selectedDept, onSelectDept, containerRef }) {
   const mapRef   = useRef(null)
   const mapObj   = useRef(null)
   const layerRef = useRef(null)
@@ -125,7 +173,7 @@ function DeptMap({ regionNom, selectedDept, onSelectDept }) {
 
   return (
     <>
-      <div ref={mapRef} style={{ height: 300, borderRadius: '0 0 12px 12px' }} />
+      <div ref={(el) => { mapRef.current = el; if (containerRef) containerRef.current = el }} style={{ height: 300, borderRadius: '0 0 12px 12px' }} />
       <style>{`
         .leaflet-custom-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; }
         .leaflet-tooltip-top::before { display: none !important; }
@@ -180,6 +228,7 @@ export default function Territoire() {
   const [loadCom,     setLoadCom]   = useState(false)
 
   const [potReg,      setPotReg]    = useState(null)
+  const deptMapContainerRef = useRef(null)
 
   // Charger régions
   useEffect(() => {
@@ -236,6 +285,25 @@ export default function Territoire() {
 
   const selectRegion = (nom) => { setSelReg(nom); setSelDep(''); setSelCom(null); setSearchParams({ region: nom }) }
   const selectDept   = (nom) => { setSelDep(nom); setSelCom(null); setSearchParams({ region: selReg, departement: nom }) }
+
+  // ── Export handlers ───────────────────────────────────────────────────────
+  const handleExcelCommunes = () => {
+    const rows = communes.map(c => ({
+      'Commune':     c.nom || '—',
+      'Département': selDep || '—',
+      'Région':      selReg || '—',
+    }))
+    exportToExcel(rows, `communes_${(selDep || 'territoire').replace(/\s+/g, '_').toLowerCase()}`)
+  }
+
+  const handlePDFCommunes = () => {
+    const columns = ['Commune', 'Département', 'Région']
+    const rows = communes.map(c => [c.nom || '—', selDep || '—', selReg || '—'])
+    exportToPDF(columns, rows, `Communes — ${selDep || selReg || 'Territoire'}`, `communes_${(selDep || 'territoire').replace(/\s+/g, '_').toLowerCase()}`)
+  }
+
+  const handleMapPNG = () => exportMapToImage(deptMapContainerRef.current, `carte_departements_${(selReg || 'senegal').replace(/\s+/g, '_').toLowerCase()}`)
+  const handleMapPDF = () => exportMapToPDF(deptMapContainerRef.current, `Carte des Départements — ${selReg || 'Sénégal'}`, `carte_departements_${(selReg || 'senegal').replace(/\s+/g, '_').toLowerCase()}`)
 
   const currentStats   = statsCom || statsDep || statsReg
   const currentLabel   = selCom || selDep || selReg || 'Sénégal'
@@ -400,9 +468,12 @@ export default function Territoire() {
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title"><span className="dot d-teal" />Carte des départements — {selReg}</div>
-                    <span style={{ fontSize: 11, color: C.muted }}>Cliquez sur un département</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ fontSize: 11, color: C.muted }}>Cliquez sur un département</span>
+                      <ExportMenu onPNG={handleMapPNG} onPDF={handleMapPDF} />
+                    </div>
                   </div>
-                  <DeptMap regionNom={selReg} selectedDept={selDep} onSelectDept={selectDept} statsData={statsReg} />
+                  <DeptMap regionNom={selReg} selectedDept={selDep} onSelectDept={selectDept} statsData={statsReg} containerRef={deptMapContainerRef} />
                 </div>
               )}
 
@@ -691,7 +762,10 @@ export default function Territoire() {
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title"><span className="dot d-purple" />Communes — {selDep}</div>
-                    <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: C.muted, background: C.slab, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 10 }}>{communes.length} communes</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: C.muted, background: C.slab, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 10 }}>{communes.length} communes</span>
+                      <ExportMenu onExcel={handleExcelCommunes} onPDF={handlePDFCommunes} />
+                    </div>
                   </div>
                   <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>

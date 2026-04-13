@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TrendingDown, ArrowDownUp, Check, Crosshair } from 'lucide-react'
+import { TrendingDown, ArrowDownUp, Check, Crosshair, Download, FileSpreadsheet, FileText } from 'lucide-react'
 import api from '../services/api'
+import { exportToExcel, exportToPDF } from '../services/export'
 
 const M = {
   muted:   '#8A7668',
@@ -17,6 +18,45 @@ const M = {
 
 function Skeleton({ w = '100%', h = 20 }) {
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6 }} />
+}
+
+function ExportMenu({ onExcel, onPDF, style = {} }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ position: 'relative', ...style }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', border: `1px solid ${M.border}`, background: M.slab, color: M.muted, transition: 'all 0.15s' }}
+        onMouseEnter={e => { e.currentTarget.style.borderColor = M.cyan; e.currentTarget.style.color = M.cyan }}
+        onMouseLeave={e => { if (!open) { e.currentTarget.style.borderColor = M.border; e.currentTarget.style.color = M.muted } }}
+      >
+        <Download size={13} /> Exporter
+      </button>
+      {open && (
+        <>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 99 }} onClick={() => setOpen(false)} />
+          <div style={{ position: 'absolute', right: 0, top: '110%', background: '#fff', border: `1px solid ${M.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.12)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+            {onExcel && (
+              <button onClick={() => { onExcel(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: M.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <FileSpreadsheet size={14} style={{ color: '#059669' }} /> Excel (.xlsx)
+              </button>
+            )}
+            {onPDF && (
+              <button onClick={() => { onPDF(); setOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: M.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <FileText size={14} style={{ color: '#e11d48' }} /> PDF (.pdf)
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
 }
 
 export default function Matching() {
@@ -74,6 +114,59 @@ export default function Matching() {
     gap:      { label: t('matching.type_deficit'),  color: '#D42B48', bg: 'rgba(212,43,72,0.07)',  Icon: TrendingDown, badge: 'badge-alert', desc: t('matching.desc_deficit') },
     tension:  { label: t('matching.type_tension'),  color: '#0D7490', bg: 'rgba(13,116,144,0.09)', Icon: ArrowDownUp,  badge: 'badge-warn',  desc: t('matching.desc_tension') },
     adequate: { label: t('matching.type_adequate'), color: '#166534', bg: 'rgba(22,101,52,0.09)',  Icon: Check,        badge: 'badge-ok',    desc: t('matching.desc_adequate') },
+  }
+
+  // ── Export handlers ───────────────────────────────────────────────────────
+  const handleExcelMatching = () => {
+    const rows = filtered.map(item => ({
+      'Filière':      item.filiere || item.domaine || '—',
+      'Domaine':      item.domaine || '—',
+      'Demandes':     item.demande ?? '—',
+      'Offres':       item.offre ?? '—',
+      'Ratio (%)':    item.offre && item.demande ? parseFloat((item.offre / item.demande * 100).toFixed(0)) : '—',
+      'Type':         typeConfig[item.type]?.label || item.type,
+    }))
+    exportToExcel(rows, 'matching_formation_emploi')
+  }
+
+  const handlePDFMatching = () => {
+    const columns = ['Filière', 'Domaine', 'Demandes', 'Offres', 'Ratio (%)', 'Type']
+    const rows = filtered.map(item => [
+      item.filiere || item.domaine || '—',
+      item.domaine || '—',
+      item.demande?.toLocaleString('fr') ?? '—',
+      item.offre?.toLocaleString('fr') ?? '—',
+      item.offre && item.demande ? `${(item.offre / item.demande * 100).toFixed(0)}%` : '—',
+      typeConfig[item.type]?.label || item.type,
+    ])
+    exportToPDF(columns, rows, 'Matching Formation–Emploi — 3FPT', 'matching_formation_emploi')
+  }
+
+  const handleExcelRecrutement = () => {
+    const rows = besoins.map(b => ({
+      'Poste':          b.intitule_poste || '—',
+      'Entreprise':     b.entreprise || '—',
+      'Filière':        b.filiere || '—',
+      'Secteur':        b.secteur || '—',
+      'Nb Postes':      b.nbr_postes ?? '—',
+      'Type Contrat':   b.type_contrat || '—',
+      'Salaire Min':    b.salaire_min ?? '—',
+      'Salaire Max':    b.salaire_max ?? '—',
+      'Priorité':       b.priorite || '—',
+    }))
+    exportToExcel(rows, 'besoins_recrutement')
+  }
+
+  const handlePDFRecrutement = () => {
+    const columns = ['Poste', 'Entreprise', 'Nb Postes', 'Contrat', 'Priorité']
+    const rows = besoins.map(b => [
+      b.intitule_poste || '—',
+      b.entreprise || '—',
+      b.nbr_postes?.toString() ?? '—',
+      b.type_contrat || '—',
+      b.priorite || '—',
+    ])
+    exportToPDF(columns, rows, 'Besoins en Recrutement — 3FPT', 'besoins_recrutement')
   }
 
   return (
@@ -173,6 +266,7 @@ export default function Matching() {
       <div className="card">
         <div className="card-header">
           <div className="card-title"><span className="dot d-teal" />{t('common.filiere')}</div>
+          {!loading && filtered.length > 0 && <ExportMenu onExcel={handleExcelMatching} onPDF={handlePDFMatching} />}
         </div>
         {loading ? (
           <div style={{ padding: 20 }}>{Array(6).fill(0).map((_, i) => <Skeleton key={i} h={42} style={{ marginBottom: 8 }} />)}</div>
@@ -260,11 +354,14 @@ export default function Matching() {
           <div className="card">
             <div className="card-header">
               <div className="card-title"><span className="dot d-purple" />{t('matching.recrutement_title')}</div>
-              {besStats && (
-                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
-                  {besStats.total_postes} poste{besStats.total_postes > 1 ? 's' : ''}
-                </span>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {besStats && (
+                  <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
+                    {besStats.total_postes} poste{besStats.total_postes > 1 ? 's' : ''}
+                  </span>
+                )}
+                {!loadBes && besoins.length > 0 && <ExportMenu onExcel={handleExcelRecrutement} onPDF={handlePDFRecrutement} />}
+              </div>
             </div>
 
             {loadBes ? (
