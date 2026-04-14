@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Loader2, Minus } from 'lucide-react';
 import api from '../../services/api';
 
 export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -59,24 +60,51 @@ export default function ChatWidget() {
 
       {/* Widget de chat */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 w-96 h-[600px] bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200">
+        <div className={`fixed bottom-6 right-6 w-96 bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200 transition-all duration-300 ${
+          isMinimized ? 'h-auto' : 'h-[600px]'
+        }`}>
           {/* Header */}
-          <div className="bg-[#1e3a5f] text-white px-4 py-3 rounded-t-lg flex items-center justify-between">
+          <div 
+            className="bg-[#1e3a5f] text-white px-4 py-3 rounded-t-lg flex items-center justify-between cursor-pointer"
+            onClick={() => setIsMinimized(!isMinimized)}
+          >
             <div className="flex items-center gap-2">
               <MessageCircle size={20} />
               <h3 className="font-semibold">Assistant 3FPT</h3>
+              {messages.length > 0 && (
+                <span className="bg-white/20 text-xs px-2 py-0.5 rounded-full">
+                  {messages.length}
+                </span>
+              )}
             </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="hover:bg-white/20 rounded p-1 transition-colors"
-              aria-label="Fermer le chat"
-            >
-              <X size={20} />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsMinimized(!isMinimized);
+                }}
+                className="hover:bg-white/20 rounded p-1 transition-colors"
+                aria-label={isMinimized ? "Agrandir" : "Réduire"}
+              >
+                <Minus size={20} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsOpen(false);
+                  setIsMinimized(false);
+                }}
+                className="hover:bg-white/20 rounded p-1 transition-colors"
+                aria-label="Fermer le chat"
+              >
+                <X size={20} />
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+          {!isMinimized && (
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
             {messages.length === 0 && (
               <div className="text-center text-gray-500 mt-8">
                 <MessageCircle size={48} className="mx-auto mb-3 text-gray-300" />
@@ -111,10 +139,12 @@ export default function ChatWidget() {
                 </div>
               </div>
             )}
-          </div>
+            </div>
+          )}
 
           {/* Input */}
-          <div className="p-4 border-t border-gray-200 bg-white rounded-b-lg">
+          {!isMinimized && (
+            <div className="p-4 border-t border-gray-200 bg-white rounded-b-lg">
             <div className="flex gap-2">
               <input
                 type="text"
@@ -133,8 +163,9 @@ export default function ChatWidget() {
               >
                 <Send size={18} />
               </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </>
