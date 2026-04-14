@@ -13,6 +13,7 @@ Interface bilingue **FR / EN**, design *Dakar Data Observatory* (palette navy + 
 | Backend API           | Django 5 + Django REST Framework                                         |
 | Base de données      | PostgreSQL (Neon) / SQLite (dev local)                                   |
 | Authentification      | SimpleJWT (Bearer tokens)                                                |
+| Chatbot IA            | Llama-3.1-8B-Instruct (HuggingFace Inference API)                        |
 | Frontend              | React 18 + Vite                                                          |
 | Internationalisation  | react-i18next (FR / EN)                                                  |
 | Cartes                | Leaflet 1.9 + CartoDB tiles + GeoJSON Points                             |
@@ -36,6 +37,7 @@ Lab_Stat/
 │   ├── potentialites/     # Potentialités économiques par commune
 │   ├── recrutement/       # Besoins en recrutement déclarés par les entreprises
 │   ├── stats/             # Endpoints analytiques agrégés (KPIs, matching, etc.)
+│   ├── chat/              # Chatbot IA (Llama-3.1-8B-Instruct + function calling)
 │   └── backend/           # Settings, URLs, WSGI
 └── frontend/
     ├── src/
@@ -45,7 +47,11 @@ Lab_Stat/
     │   │   ├── Matching.jsx    # Matching offres/demandes + besoins recrutement
     │   │   ├── Login.jsx       # Authentification (panel navy + formulaire blanc)
     │   │   └── AdminPanel.jsx
-    │   ├── components/layout/  # Sidebar, Header (switcher FR/EN), Layout, Footer
+    │   ├── components/
+    │   │   ├── layout/         # Sidebar, Header (switcher FR/EN), Layout, Footer
+    │   │   └── ui/
+    │   │       ├── ChatWidget.jsx  # Widget chatbot flottant (bas droite)
+    │   │       └── ...
     │   ├── context/            # AuthContext (JWT + état de chargement initial)
     │   ├── services/
     │   │   ├── api.js          # Axios avec intercepteur token + clearAuthStorage()
@@ -196,6 +202,7 @@ DEBUG=False
 ALLOWED_HOSTS=your-domain.railway.app,localhost
 CORS_ALLOWED_ORIGINS=https://your-app.vercel.app,http://localhost:3000
 CSRF_TRUSTED_ORIGINS=https://your-app.vercel.app
+HUGGINGFACE_API_TOKEN=hf_your_token_here
 ```
 
 ---
@@ -221,6 +228,22 @@ CSRF_TRUSTED_ORIGINS=https://your-app.vercel.app
 | `potentialites/` | Secteurs économiques dominants          | `region`                                                                        |
 | `recrutement/`   | Besoins RH des entreprises               | `region`, `departement`, `secteur`                                          |
 | `matching/`      | Adéquation offres/demandes par filière | `region`                                                                        |
+
+### Chatbot IA (`/api/chat/`)
+
+| Méthode | Endpoint       | Description                                                                 |
+| -------- | -------------- | --------------------------------------------------------------------------- |
+| POST     | `/api/chat/` | `{message: "Quel est le taux NEET à Dakar ?"}` → `{response: "..."}` |
+
+Le chatbot utilise **Llama-3.1-8B-Instruct** (HuggingFace API) avec function calling pour identifier automatiquement quel endpoint appeler. Il répond en français naturel à partir des données réelles de l'API.
+
+Exemples de questions :
+- "Quel est le taux NEET à Dakar ?"
+- "Combien d'offres de formation dans la région de Thiès ?"
+- "Quelles sont les filières en déficit ?"
+- "Montre-moi les indicateurs nationaux"
+
+Configuration requise : `HUGGINGFACE_API_TOKEN` dans `.env` (voir `backend/chat/README.md`)
 
 Documentation interactive Swagger disponible sur `/swagger/`.
 
