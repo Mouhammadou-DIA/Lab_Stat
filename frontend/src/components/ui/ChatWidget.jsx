@@ -60,8 +60,8 @@ export default function ChatWidget() {
 
       {/* Widget de chat */}
       {isOpen && (
-        <div className={`fixed bottom-6 right-6 w-96 bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200 transition-all duration-300 ${
-          isMinimized ? 'h-auto' : 'h-[600px]'
+        <div className={`fixed bottom-6 right-6 w-80 bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200 transition-all duration-300 ${
+          isMinimized ? 'h-auto' : 'h-[450px]'
         }`}>
           {/* Header */}
           <div 
