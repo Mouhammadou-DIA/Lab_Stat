@@ -62,6 +62,7 @@ urlpatterns = [
     path('api/', include(router.urls)),
     path('api/stats/', include('stats.urls')),
     path('api/auth/', include('accounts.urls')),
+    path('api/chat/', include('chat.urls')),
 
     # Swagger
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='swagger-ui'),
