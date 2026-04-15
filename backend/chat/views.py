@@ -308,7 +308,8 @@ def is_data_empty(data):
 
 
 def detect_comparison(user_message):
-    """Détecte si la question demande une comparaison entre 2 ou 3 régions spécifiques"""
+    """Détecte si la question demande une comparaison"""
+    import re
     compare_words = ['compare', 'comparer', 'comparaison', 'versus', 'vs',
                      'contre', 'difference', 'différence']
     msg_normalized = normalize_text(user_message)
@@ -317,17 +318,20 @@ def detect_comparison(user_message):
     if not is_comparison:
         return None
 
-    # Chercher les régions mentionnées, mais éviter les faux positifs
+    # "comparer les régions" / "comparer toutes les régions" → toutes
+    all_words = ['les regions', 'toutes les regions', 'chaque region',
+                 'par region', 'entre regions', 'toutes regions']
+    if any(w in msg_normalized for w in all_words):
+        return 'ALL'
+
+    # Chercher des régions spécifiques mentionnées
     found_regions = []
     for norm_name, real_name in REGIONS_MAP.items():
-        # Vérifier que le nom de région est un mot isolé (pas dans "régions")
-        import re
         pattern = r'\b' + re.escape(norm_name) + r'\b'
         if re.search(pattern, msg_normalized):
             found_regions.append(real_name)
 
-    # Limiter à 3 régions max pour les comparaisons
-    if len(found_regions) >= 2 and len(found_regions) <= 3:
+    if len(found_regions) >= 2 and len(found_regions) <= 4:
         return found_regions
     return None
 
@@ -450,9 +454,11 @@ def chat_view(request):
 # ═══════════════════════════════════════════════════════════════════════
 
 def handle_comparison(user_message, regions):
-    """Gère les comparaisons entre plusieurs régions"""
+    """Gère les comparaisons entre régions"""
     try:
         msg_lower = user_message.lower()
+
+        # Déterminer l'outil
         if any(w in msg_lower for w in ['neet', 'emploi', 'chômage', 'chomage', 'marche', 'marché']):
             tool_name = 'get_marche'
         elif any(w in msg_lower for w in ['demande']):
@@ -466,35 +472,43 @@ def handle_comparison(user_message, regions):
         else:
             tool_name = 'get_marche'
 
-        # Appeler l'API pour chaque région — résumé compact
-        summaries = {}
-        for region in regions:
-            data = call_internal_endpoint(tool_name, {'region': region})
+        # CAS 1 : Comparer TOUTES les régions → utiliser par_region
+        if regions == 'ALL':
+            data = call_internal_endpoint(tool_name, {})
             if isinstance(data, dict) and not is_data_empty(data):
-                summary = slim_data(data, max_items=MAX_LIST_ITEMS_COMPARISON)
-                summaries[region] = summary
+                # Extraire uniquement par_region et les indicateurs résumés
+                summary = {}
+                for key in ['par_region', 'taux_neet_moyen', 'taux_emploi_moyen',
+                            'total', 'distribution', 'score_adequation']:
+                    if key in data:
+                        value = data[key]
+                        if isinstance(value, list) and len(value) > 14:
+                            summary[key] = value[:14]
+                        else:
+                            summary[key] = value
+                comparison_json = json.dumps(summary, ensure_ascii=False)
             else:
-                summaries[region] = {"info": "Aucune information disponible"}
+                return Response({"response": "Aucune donnée disponible pour la comparaison régionale."})
 
-        comparison_json = json.dumps(summaries, ensure_ascii=False)
-
-        # Si encore trop gros, ne garder que les SUMMARY_KEYS
-        if len(comparison_json) > MAX_DATA_CHARS:
-            for region in summaries:
-                if isinstance(summaries[region], dict) and 'info' not in summaries[region]:
-                    summaries[region] = {
-                        k: v for k, v in summaries[region].items()
-                        if k in SUMMARY_KEYS or k == 'distribution'
-                    }
+        # CAS 2 : Comparer 2-4 régions spécifiques
+        else:
+            summaries = {}
+            for region in regions:
+                data = call_internal_endpoint(tool_name, {'region': region})
+                if isinstance(data, dict) and not is_data_empty(data):
+                    summary = slim_data(data, max_items=MAX_LIST_ITEMS_COMPARISON)
+                    summaries[region] = summary
+                else:
+                    summaries[region] = {"info": "Aucune information disponible"}
             comparison_json = json.dumps(summaries, ensure_ascii=False)
 
-        # Dernier recours
+        # Tronquer si trop gros
         if len(comparison_json) > MAX_DATA_CHARS:
             comparison_json = comparison_json[:MAX_DATA_CHARS] + '...'
 
         messages = [
             {"role": "system", "content": RESPONSE_PROMPT},
-            {"role": "user", "content": f"Question: {user_message}\n\nDonnées comparatives:\n{comparison_json}\n\nCompare les résultats entre les régions de manière claire et concise."}
+            {"role": "user", "content": f"Question: {user_message}\n\nDonnées:\n{comparison_json}\n\nCompare les résultats de manière claire et concise. Classe les régions du meilleur au pire si possible."}
         ]
 
         response = call_groq_api(messages, max_tokens=512)
@@ -504,3 +518,4 @@ def handle_comparison(user_message, regions):
         return Response({
             "response": "Une erreur est survenue lors de la comparaison. Veuillez réessayer."
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
