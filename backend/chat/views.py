@@ -105,7 +105,7 @@ def call_internal_endpoint(tool_name, params):
     """Appelle un endpoint interne de l'API Django via RequestFactory"""
     from django.test import RequestFactory
     from django.contrib.auth import get_user_model
-    from rest_framework.request import Request
+    from rest_framework.test import force_authenticate
     from stats.views import (
         KPIsView, DemandesStatsView, OffresStatsView,
         MarcheStatsView, PotentialitesStatsView,
@@ -132,11 +132,11 @@ def call_internal_endpoint(tool_name, params):
     url = f"/api/stats/?{query_string}" if query_string else "/api/stats/"
 
     request = factory.get(url)
-    
-    # Injecter un utilisateur pour passer l'authentification
+
+    # Forcer l'authentification DRF
     User = get_user_model()
     user = User.objects.first()
-    request.user = user
+    force_authenticate(request, user=user)
 
     view = view_class.as_view()
     response = view(request)
@@ -208,11 +208,21 @@ def chat_view(request):
         # ── Étape 3 : formuler la réponse (avec données tronquées) ───
         truncated_json = truncate_data(data)
 
+        response_prompt = """Tu es l'assistant data de la plateforme 3FPT Sénégal.
+                                On t'a posé une question et tu as récupéré des données via l'API.
+                                Ton rôle maintenant est de formuler une RÉPONSE EN FRANÇAIS claire et naturelle.
+
+                                RÈGLES :
+                                - NE retourne PAS de JSON. Réponds en texte français naturel.
+                                - Les taux NEET sont en décimal (0.486 = 48.6%). Multiplie × 100 pour l'affichage.
+                                - Classification NEET : Faible (<20%), Modéré (20-40%), Élevé (40-60%), Critique (≥60%)
+                                - Cite les chiffres précis
+                                - Formate les pourcentages avec 1 décimale (ex: 48.6%)
+                                - Sois concis et informatif"""
+
         messages_step3 = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Question de l'utilisateur: {user_message}"},
-            {"role": "assistant", "content": f"Données récupérées via {tool_name}: {truncated_json}"},
-            {"role": "user", "content": "Formule une réponse claire et concise en français. Utilise uniquement les chiffres fournis. N'invente rien."}
+            {"role": "system", "content": response_prompt},
+            {"role": "user", "content": f"Question: {user_message}\n\nDonnées récupérées via {tool_name}:\n{truncated_json}\n\nFormule une réponse claire en français."}
         ]
 
         final_response = call_groq_api(messages_step3, max_tokens=512)
