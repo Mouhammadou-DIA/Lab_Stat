@@ -7,19 +7,47 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
-# ── Clés volumineuses à exclure pour le résumé ──────────────────────
-HEAVY_KEYS = [
-    'toutes_communes', 'par_commune', 'par_region', 'par_departement',
-    'par_domaine', 'par_filiere', 'par_secteur', 'par_etablissement',
-    'par_produit', 'par_duree', 'par_contrat', 'par_priorite',
-    'par_niveau', 'par_vulnerabilite', 'par_situation',
-    'communes', 'details_communes',
+# ── Mapping des régions : forme normalisée → forme exacte en base ───
+REGIONS_MAP = {
+    'dakar': 'Dakar',
+    'diourbel': 'Diourbel',
+    'fatick': 'Fatick',
+    'kaffrine': 'Kaffrine',
+    'kaolack': 'Kaolack',
+    'kedougou': 'Kédougou',
+    'kolda': 'Kolda',
+    'louga': 'Louga',
+    'matam': 'Matam',
+    'saint-louis': 'Saint-Louis',
+    'sedhiou': 'Sédhiou',
+    'tambacounda': 'Tambacounda',
+    'thies': 'Thiès',
+    'ziguinchor': 'Ziguinchor',
+}
+
+# ── Clés résumé à garder pour les réponses ──────────────────────────
+SUMMARY_KEYS = [
+    'total', 'total_demandes', 'total_offres', 'total_etablissements',
+    'total_communes', 'total_regions', 'total_departements',
+    'taux_neet_moyen', 'taux_emploi_moyen', 'neet_min', 'neet_max',
+    'communes_avec_offre', 'communes_avec_marche',
+    'communes_critiques', 'communes_elevees',
+    'distribution', 'score_adequation',
+    'total_postes', 'salaire_moyen',
 ]
 
-# ── Limite de taille du JSON envoyé au LLM ──────────────────────────
+# ── Clés de listes à inclure (tronquées) ────────────────────────────
+LIST_KEYS_KEEP = [
+    'gaps', 'tensions', 'adequate',
+    'top_neet', 'top_emploi',
+    'par_genre', 'par_sexe',
+]
+
+MAX_LIST_ITEMS = 10
+MAX_LIST_ITEMS_COMPARISON = 5
 MAX_DATA_CHARS = 4000
 
-# ── System prompt pour l'étape 1 : identification de l'outil ────────
+# ── System prompt étape 1 ───────────────────────────────────────────
 SYSTEM_PROMPT = """Tu es l'assistant data de la plateforme 3FPT (Fonds de Financement de la Formation Professionnelle et Technique) du Sénégal.
 
 OUTILS DISPONIBLES :
@@ -56,9 +84,10 @@ Dakar, Diourbel, Fatick, Kaffrine, Kaolack, Kédougou, Kolda, Louga, Matam, Sain
 
 RÈGLES CRITIQUES :
 - Les 14 noms ci-dessus sont des RÉGIONS → utilise TOUJOURS "region" comme paramètre
+- ÉCRIS TOUJOURS les noms de régions avec leurs accents exacts : Thiès (pas Thies), Kédougou (pas Kedougou), Sédhiou (pas Sedhiou)
 - Exemple : "taux NEET à Dakar" → {"tool": "get_marche", "params": {"region": "Dakar"}}
 - Exemple : "offres à Thiès" → {"tool": "get_offres", "params": {"region": "Thiès"}}
-- Exemple : "combien d'offres à Thiès" → {"tool": "get_offres", "params": {"region": "Thiès"}}
+- Exemple : "combien d'offres à Thies" → {"tool": "get_offres", "params": {"region": "Thiès"}}
 - N'utilise "commune" QUE pour des noms qui ne sont PAS dans la liste des 14 régions
 - "Score d'adéquation" ou "adéquation" → {"tool": "get_matching", "params": {}}
 - "Et pour X ?" sans contexte → {"tool": "get_kpis", "params": {}}
@@ -68,7 +97,7 @@ CONSIGNE : Retourne UNIQUEMENT un JSON valide. Rien d'autre.
 Si hors sujet 3FPT : {"tool": null, "direct_answer": "Je suis l'assistant data 3FPT. Je peux vous renseigner sur la formation professionnelle, le marché du travail, les taux NEET, et les offres/demandes de formation au Sénégal. Que souhaitez-vous savoir ?"}
 """
 
-# ── System prompt pour l'étape 3 : formulation de la réponse ────────
+# ── System prompt étape 3 ───────────────────────────────────────────
 RESPONSE_PROMPT = """Tu es l'assistant data de la plateforme 3FPT du Sénégal.
 L'utilisateur a posé une question et tu as récupéré des données réelles.
 Formule une RÉPONSE EN FRANÇAIS claire et naturelle.
@@ -79,8 +108,8 @@ RÈGLES ABSOLUES :
 3. Classification NEET : Faible (<20%), Modéré (20-40%), Élevé (40-60%), Critique (≥60%)
 4. Formate les pourcentages avec 1 décimale (ex: 48.6%)
 5. N'invente JAMAIS de chiffres.
-6. NE MENTIONNE JAMAIS : JSON, API, endpoint, champs, base de données, paramètres, données récupérées, données fournies.
-7. Si une donnée vaut 0 ou est absente → "Aucune donnée disponible pour [lieu/domaine]".
+6. NE MENTIONNE JAMAIS : JSON, API, endpoint, champs, base de données, paramètres, données récupérées, données fournies, données disponibles.
+7. Si une donnée vaut 0 ou est absente → dis simplement qu'il n'y a pas d'information sur ce sujet.
 8. Parle comme un analyste qui présente des résultats à un décideur.
 9. Pour le matching :
     - "adequate" = filières où l'offre couvre la demande
@@ -91,29 +120,68 @@ RÈGLES ABSOLUES :
 """
 
 
-def slim_data(data):
-    """Allège les données en supprimant les listes volumineuses de communes/détails.
-    Garde les indicateurs résumés et les listes courtes (≤15 éléments)."""
+# ═══════════════════════════════════════════════════════════════════════
+# UTILITAIRES
+# ═══════════════════════════════════════════════════════════════════════
+
+def normalize_text(text):
+    """Supprime les accents pour la comparaison"""
+    nfkd = unicodedata.normalize('NFKD', text)
+    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
+
+def fix_region_name(name):
+    """Corrige le nom de région pour correspondre à la base (avec accents)"""
+    if not name:
+        return name
+    normalized = normalize_text(name.strip())
+    return REGIONS_MAP.get(normalized, name)
+
+
+def fix_params(params):
+    """Corrige les noms de régions dans les paramètres"""
+    fixed = {}
+    for key, value in params.items():
+        if key == 'region' and value:
+            fixed[key] = fix_region_name(value)
+        else:
+            fixed[key] = value
+    return fixed
+
+
+def slim_data(data, max_items=MAX_LIST_ITEMS):
+    """Allège les données en ne gardant que les indicateurs clés et les listes courtes"""
     if not isinstance(data, dict):
         return data
 
     slimmed = {}
     for key, value in data.items():
-        # Exclure les clés volumineuses connues
-        if key in HEAVY_KEYS:
-            if isinstance(value, list) and len(value) > 15:
-                slimmed[key] = value[:15]
-                slimmed[f"_{key}_total"] = len(value)
-            elif isinstance(value, list):
-                slimmed[key] = value
-            # Sinon on skip complètement
+        # Toujours garder les indicateurs résumés
+        if key in SUMMARY_KEYS:
+            slimmed[key] = value
             continue
 
-        # Pour les autres listes longues, tronquer à 15
-        if isinstance(value, list) and len(value) > 15:
-            slimmed[key] = value[:15]
-            slimmed[f"_{key}_total"] = len(value)
-        else:
+        # Garder certaines listes utiles mais tronquées
+        if key in LIST_KEYS_KEEP:
+            if isinstance(value, list) and len(value) > max_items:
+                slimmed[key] = value[:max_items]
+                slimmed[f"_{key}_total"] = len(value)
+            else:
+                slimmed[key] = value
+            continue
+
+        # Les autres listes : tronquer si petites, exclure si grosses
+        if isinstance(value, list):
+            if len(value) <= max_items:
+                slimmed[key] = value
+            else:
+                slimmed[f"{key}_count"] = len(value)
+            continue
+
+        # Garder les scalaires et dicts simples
+        if isinstance(value, (str, int, float, bool)):
+            slimmed[key] = value
+        elif isinstance(value, dict) and len(json.dumps(value, ensure_ascii=False)) < 500:
             slimmed[key] = value
 
     return slimmed
@@ -121,49 +189,30 @@ def slim_data(data):
 
 def truncate_data(data, max_chars=MAX_DATA_CHARS):
     """Allège puis tronque les données JSON"""
-    # Étape 1 : alléger les clés volumineuses
     slimmed = slim_data(data)
     json_str = json.dumps(slimmed, ensure_ascii=False)
 
     if len(json_str) <= max_chars:
         return json_str
 
-    # Étape 2 : tronquer les listes restantes à 10
-    if isinstance(slimmed, dict):
-        truncated = {}
-        for key, value in slimmed.items():
-            if isinstance(value, list) and len(value) > 10:
-                truncated[key] = value[:10]
-                truncated[f"_{key}_total"] = len(value)
-            else:
-                truncated[key] = value
-
-        result = json.dumps(truncated, ensure_ascii=False)
-        if len(result) <= max_chars:
-            return result
-
-    # Étape 3 : tronquer les listes à 5
+    # Réduire encore les listes à 5
     if isinstance(slimmed, dict):
         minimal = {}
         for key, value in slimmed.items():
-            if key.startswith('_'):
-                minimal[key] = value
-            elif isinstance(value, list) and len(value) > 5:
+            if isinstance(value, list) and len(value) > 5:
                 minimal[key] = value[:5]
                 minimal[f"_{key}_total"] = len(value)
             else:
                 minimal[key] = value
-
         result = json.dumps(minimal, ensure_ascii=False)
         if len(result) <= max_chars:
             return result
 
-    # Dernier recours
     return json_str[:max_chars] + '...'
 
 
 def call_groq_api(messages, max_tokens=512):
-    """Appelle l'API Groq (compatible OpenAI) avec Llama-3.1-8B"""
+    """Appelle l'API Groq avec Llama-3.1-8B"""
     api_key = os.getenv('GROQ_API_KEY')
     if not api_key:
         raise ValueError("GROQ_API_KEY non configuré dans .env")
@@ -194,7 +243,7 @@ def call_groq_api(messages, max_tokens=512):
 
 
 def call_internal_endpoint(tool_name, params):
-    """Appelle un endpoint interne de l'API Django via RequestFactory"""
+    """Appelle un endpoint interne de l'API Django"""
     from django.test import RequestFactory
     from django.contrib.auth import get_user_model
     from rest_framework.test import force_authenticate
@@ -242,37 +291,36 @@ def is_data_empty(data):
     if isinstance(data, dict):
         if 'detail' in data:
             return True
+        if 'error' in data:
+            return True
         numeric_values = [v for v in data.values() if isinstance(v, (int, float))]
         if numeric_values and all(v == 0 for v in numeric_values):
             list_values = [v for v in data.values() if isinstance(v, list)]
-            if all(len(v) == 0 for v in list_values):
+            if not list_values or all(len(v) == 0 for v in list_values):
                 return True
     return False
 
 
-def normalize_text(text):
-    """Supprime les accents pour la comparaison"""
-    nfkd = unicodedata.normalize('NFKD', text)
-    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
-
-
 def detect_comparison(user_message):
     """Détecte si la question demande une comparaison entre régions"""
-    regions = ['Dakar', 'Diourbel', 'Fatick', 'Kaffrine', 'Kaolack',
-               'Kédougou', 'Kolda', 'Louga', 'Matam', 'Saint-Louis',
-               'Sédhiou', 'Tambacounda', 'Thiès', 'Ziguinchor']
-
-    compare_words = ['compare', 'comparer', 'versus', 'vs', 'contre',
-                     'difference', 'différence', 'rapport']
+    compare_words = ['compare', 'comparer', 'comparaison', 'versus', 'vs',
+                     'contre', 'difference', 'différence', 'rapport', 'entre']
     msg_normalized = normalize_text(user_message)
 
     is_comparison = any(w in msg_normalized for w in compare_words)
-    found_regions = [r for r in regions if normalize_text(r) in msg_normalized]
+    found_regions = []
+    for norm_name, real_name in REGIONS_MAP.items():
+        if norm_name in msg_normalized:
+            found_regions.append(real_name)
 
     if is_comparison and len(found_regions) >= 2:
         return found_regions
     return None
 
+
+# ═══════════════════════════════════════════════════════════════════════
+# VUE PRINCIPALE
+# ═══════════════════════════════════════════════════════════════════════
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -293,7 +341,7 @@ def chat_view(request):
         )
 
     try:
-        # ── Vérifier si c'est une comparaison ────────────────────────
+        # ── Comparaison ? ────────────────────────────────────────────
         comparison_regions = detect_comparison(user_message)
         if comparison_regions:
             return handle_comparison(user_message, comparison_regions)
@@ -322,18 +370,19 @@ def chat_view(request):
         # Réponse directe sans outil
         if not tool_name:
             direct = tool_call.get('direct_answer',
-                "Je suis l'assistant data 3FPT. Je peux vous renseigner sur la formation professionnelle, "
-                "le marché du travail, les taux NEET, et les offres/demandes de formation au Sénégal. "
-                "Que souhaitez-vous savoir ?")
+                "Je suis l'assistant data 3FPT. Je peux vous renseigner sur la formation "
+                "professionnelle, le marché du travail, les taux NEET, et les offres/demandes "
+                "de formation au Sénégal. Que souhaitez-vous savoir ?")
             return Response({"response": direct})
 
         # Vérifier que l'outil existe
         valid_tools = ['get_kpis', 'get_demandes', 'get_offres', 'get_marche',
                        'get_potentialites', 'get_recrutement', 'get_matching']
         if tool_name not in valid_tools:
-            return Response({"response": "Je n'ai pas pu identifier les données à consulter. Pouvez-vous reformuler votre question ?"})
+            return Response({"response": "Je n'ai pas pu identifier les données à consulter. Pouvez-vous reformuler ?"})
 
-        params = tool_call.get('params', {})
+        # Corriger les accents dans les paramètres
+        params = fix_params(tool_call.get('params', {}))
 
         # ── Étape 2 : appeler l'endpoint interne ─────────────────────
         data = call_internal_endpoint(tool_name, params)
@@ -345,7 +394,7 @@ def chat_view(request):
             lieu_info = f" pour {region}" if region else ""
             domaine_info = f" en {domaine}" if domaine else ""
             return Response({
-                "response": f"Aucune donnée disponible{lieu_info}{domaine_info}. "
+                "response": f"Aucune information disponible{lieu_info}{domaine_info}. "
                            f"Essayez avec une autre région ou un autre critère."
             })
 
@@ -362,8 +411,8 @@ def chat_view(request):
         # Sécurité : si le LLM retourne du JSON, reformuler
         if final_response.strip().startswith('{'):
             messages_retry = [
-                {"role": "system", "content": "Tu es un assistant. Réponds en TEXTE FRANÇAIS. JAMAIS de JSON."},
-                {"role": "user", "content": f"Reformule ces données en français naturel :\n{truncated_json}"}
+                {"role": "system", "content": "Tu es un assistant. Réponds en TEXTE FRANÇAIS uniquement. JAMAIS de JSON."},
+                {"role": "user", "content": f"Reformule en français naturel :\n{truncated_json}"}
             ]
             final_response = call_groq_api(messages_retry, max_tokens=512)
 
@@ -382,35 +431,50 @@ def chat_view(request):
         )
 
 
+# ═══════════════════════════════════════════════════════════════════════
+# COMPARAISON MULTI-RÉGIONS
+# ═══════════════════════════════════════════════════════════════════════
+
 def handle_comparison(user_message, regions):
     """Gère les comparaisons entre plusieurs régions"""
     try:
-        # Déterminer l'outil à utiliser
         msg_lower = user_message.lower()
         if any(w in msg_lower for w in ['neet', 'emploi', 'chômage', 'chomage', 'marche', 'marché']):
             tool_name = 'get_marche'
         elif any(w in msg_lower for w in ['demande']):
             tool_name = 'get_demandes'
-        elif any(w in msg_lower for w in ['offre', 'établissement']):
+        elif any(w in msg_lower for w in ['offre', 'établissement', 'etablissement']):
             tool_name = 'get_offres'
         elif any(w in msg_lower for w in ['recrut', 'salaire', 'poste']):
             tool_name = 'get_recrutement'
+        elif any(w in msg_lower for w in ['matching', 'adequation', 'adéquation', 'deficit', 'déficit']):
+            tool_name = 'get_matching'
         else:
             tool_name = 'get_marche'
 
-        # Appeler l'API pour chaque région — résumé léger uniquement
+        # Appeler l'API pour chaque région — résumé compact
         summaries = {}
         for region in regions:
             data = call_internal_endpoint(tool_name, {'region': region})
             if isinstance(data, dict) and not is_data_empty(data):
-                summary = {k: v for k, v in data.items() if k not in HEAVY_KEYS}
+                summary = slim_data(data, max_items=MAX_LIST_ITEMS_COMPARISON)
                 summaries[region] = summary
             else:
-                summaries[region] = {"info": "Aucune donnée disponible"}
+                summaries[region] = {"info": "Aucune information disponible"}
 
         comparison_json = json.dumps(summaries, ensure_ascii=False)
 
-        # Si encore trop gros, tronquer
+        # Si encore trop gros, ne garder que les SUMMARY_KEYS
+        if len(comparison_json) > MAX_DATA_CHARS:
+            for region in summaries:
+                if isinstance(summaries[region], dict) and 'info' not in summaries[region]:
+                    summaries[region] = {
+                        k: v for k, v in summaries[region].items()
+                        if k in SUMMARY_KEYS or k == 'distribution'
+                    }
+            comparison_json = json.dumps(summaries, ensure_ascii=False)
+
+        # Dernier recours
         if len(comparison_json) > MAX_DATA_CHARS:
             comparison_json = comparison_json[:MAX_DATA_CHARS] + '...'
 
