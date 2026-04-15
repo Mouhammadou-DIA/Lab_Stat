@@ -103,6 +103,21 @@ function roundRect(ctx, x, y, w, h, r) {
 
 async function captureElement(element) {
   if (!element) throw new Error('Élément introuvable')
+  
+  // Forcer Leaflet à recalculer les positions avant la capture
+  const mapInstance = element._leaflet_id ? element : null
+  if (window.L) {
+    // Chercher l'instance Leaflet dans l'élément
+    const maps = Object.values(window.L.Map._instances || {})
+    const map = maps.find(m => m.getContainer() === element) 
+      || maps.find(m => element.contains(m.getContainer()))
+    if (map) {
+      map.invalidateSize()
+      // Attendre que les tuiles se rechargent
+      await new Promise(resolve => setTimeout(resolve, 500))
+    }
+  }
+
   const html2canvas = (await import('html2canvas')).default
   const imgs = Array.from(element.querySelectorAll('img'))
   await Promise.allSettled(
@@ -112,6 +127,10 @@ async function captureElement(element) {
         : new Promise(resolve => { img.onload = resolve; img.onerror = resolve })
     )
   )
+  
+  // Attendre un frame de rendu supplémentaire
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  
   return html2canvas(element, {
     allowTaint:   false,
     useCORS:      true,
@@ -120,6 +139,11 @@ async function captureElement(element) {
     logging:      false,
     imageTimeout: 20000,
     ignoreElements: el => el.classList?.contains('leaflet-control-zoom'),
+    // Forcer html2canvas à utiliser le positionnement absolu
+    scrollX: 0,
+    scrollY: 0,
+    windowWidth: element.scrollWidth,
+    windowHeight: element.scrollHeight,
   })
 }
 

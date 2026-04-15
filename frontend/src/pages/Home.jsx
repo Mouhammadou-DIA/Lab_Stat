@@ -5,6 +5,7 @@ import { Info, X, ChevronRight, FileSpreadsheet, FileText, Image, Download } fro
 import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
 import { exportToExcel, exportToPDF, exportMapToImage, exportMapToPDF } from '../services/export'
+import { formatNumber, formatPercent } from '../utils/format'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
 const escHtml = (s) =>
@@ -381,25 +382,25 @@ export default function Home() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }} className="fade-in-stagger">
         <KpiCard
           label={t('kpi.demandes')} color="c-orange"
-          value={kpis?.total_demandes?.toLocaleString('fr')}
+          value={formatNumber(kpis?.total_demandes)}
           sub={t('kpi.sub_demandes')} loading={loading}
           tooltip={t('kpi.demandes_tooltip')}
         />
         <KpiCard
           label={t('kpi.offres')} color="c-teal"
-          value={kpis?.total_offres?.toLocaleString('fr')}
+          value={formatNumber(kpis?.total_offres)}
           sub={t('kpi.sub_offres')} loading={loading}
           tooltip={t('kpi.offres_tooltip')}
         />
         <KpiCard
           label={t('kpi.etablissements')} color="c-purple"
-          value={kpis?.total_etablissements?.toLocaleString('fr')}
+          value={formatNumber(kpis?.total_etablissements)}
           sub={t('kpi.sub_etablissements')} loading={loading}
           tooltip={t('kpi.etab_tooltip')}
         />
         <KpiCard
           label={t('kpi.taux_neet_moyen')} color="c-red"
-          value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
+          value={formatPercent(kpis?.taux_neet_moyen)}
           sub={t('kpi.sub_neet')} loading={loading}
           badge={kpis?.taux_neet_moyen > 0.60 ? t('kpi.zone_critique') : kpis?.taux_neet_moyen > 0.40 ? 'Élevé' : t('common.moderate')}
           badgeColor={kpis?.taux_neet_moyen > 0.60 ? '#D42B48' : kpis?.taux_neet_moyen > 0.40 ? '#C04A12' : '#0D7490'}
@@ -407,8 +408,8 @@ export default function Home() {
         />
         <KpiCard
           label={t('kpi.communes_couvertes')} color="c-green"
-          value={kpis?.communes_avec_offre?.toLocaleString('fr')}
-          sub={`${t('kpi.sub_communes')} ${kpis?.total_communes || 558}`} loading={loading}
+          value={formatNumber(kpis?.communes_avec_offre)}
+          sub={`${t('kpi.sub_communes')} ${formatNumber(kpis?.total_communes) || 558}`} loading={loading}
           tooltip={t('kpi.communes_tooltip')}
         />
       </div>
@@ -524,7 +525,7 @@ export default function Home() {
                         <div className="bar-track">
                           <div className="bar-fill" style={{ width: `${Math.round((d.count || 0) / (regionData.demandes.par_domaine[0]?.count || 1) * 100)}%`, background: C.violet }} />
                         </div>
-                        <div className="bar-num">{(d.count || 0).toLocaleString('fr')}</div>
+                        <div className="bar-num">{formatNumber(d.count)}</div>
                       </div>
                     ))}
                   </>
@@ -545,13 +546,13 @@ export default function Home() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <div style={{ textAlign: 'center', padding: 14, background: C.slab, borderRadius: 10, border: `1px solid ${C.border}` }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: C.violet }}>
-                        {regionData.demandes?.total?.toLocaleString('fr') || '—'}
+                        {formatNumber(regionData.demandes?.total)}
                       </div>
                       <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Demandes</div>
                     </div>
                     <div style={{ textAlign: 'center', padding: 14, background: C.slab, borderRadius: 10, border: `1px solid ${C.border}` }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: C.cyan }}>
-                        {regionData.offres?.total?.toLocaleString('fr') || '—'}
+                        {formatNumber(regionData.offres?.total)}
                       </div>
                       <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Offres</div>
                     </div>
