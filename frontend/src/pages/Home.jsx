@@ -359,19 +359,19 @@ export default function Home() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }} className="fade-in-stagger">
         <KpiCard
           label={t('kpi.demandes')} color="c-orange"
-          value={kpis?.total_demandes?.toLocaleString('fr')}
+          value={kpis?.total_demandes?.toLocaleString('de-DE')}
           sub={t('kpi.sub_demandes')} loading={loading}
           tooltip={t('kpi.demandes_tooltip')}
         />
         <KpiCard
           label={t('kpi.offres')} color="c-teal"
-          value={kpis?.total_offres?.toLocaleString('fr')}
+          value={kpis?.total_offres?.toLocaleString('de-DE')}
           sub={t('kpi.sub_offres')} loading={loading}
           tooltip={t('kpi.offres_tooltip')}
         />
         <KpiCard
           label={t('kpi.etablissements')} color="c-purple"
-          value={kpis?.total_etablissements?.toLocaleString('fr')}
+          value={kpis?.total_etablissements?.toLocaleString('de-DE')}
           sub={t('kpi.sub_etablissements')} loading={loading}
           tooltip={t('kpi.etab_tooltip')}
         />
@@ -385,7 +385,7 @@ export default function Home() {
         />
         <KpiCard
           label={t('kpi.communes_couvertes')} color="c-green"
-          value={kpis?.communes_avec_offre?.toLocaleString('fr')}
+          value={kpis?.communes_avec_offre?.toLocaleString('de-DE')}
           sub={`${t('kpi.sub_communes')} ${kpis?.total_communes || 558}`} loading={loading}
           tooltip={t('kpi.communes_tooltip')}
         />
@@ -501,7 +501,7 @@ export default function Home() {
                         <div className="bar-track">
                           <div className="bar-fill" style={{ width: `${Math.round((d.count || 0) / (regionData.demandes.par_domaine[0]?.count || 1) * 100)}%`, background: C.violet }} />
                         </div>
-                        <div className="bar-num">{(d.count || 0).toLocaleString('fr')}</div>
+                        <div className="bar-num">{(d.count || 0).toLocaleString('de-DE')}</div>
                       </div>
                     ))}
                   </>
@@ -522,13 +522,13 @@ export default function Home() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <div style={{ textAlign: 'center', padding: 14, background: C.slab, borderRadius: 10, border: `1px solid ${C.border}` }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: C.violet }}>
-                        {regionData.demandes?.total?.toLocaleString('fr') || '—'}
+                        {regionData.demandes?.total?.toLocaleString('de-DE') || '—'}
                       </div>
                       <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Demandes</div>
                     </div>
                     <div style={{ textAlign: 'center', padding: 14, background: C.slab, borderRadius: 10, border: `1px solid ${C.border}` }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: C.cyan }}>
-                        {regionData.offres?.total?.toLocaleString('fr') || '—'}
+                        {regionData.offres?.total?.toLocaleString('de-DE') || '—'}
                       </div>
                       <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Offres</div>
                     </div>
