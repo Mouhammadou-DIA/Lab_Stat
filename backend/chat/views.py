@@ -293,27 +293,41 @@ def is_data_empty(data):
             return True
         if 'error' in data:
             return True
-        numeric_values = [v for v in data.values() if isinstance(v, (int, float))]
-        if numeric_values and all(v == 0 for v in numeric_values):
-            list_values = [v for v in data.values() if isinstance(v, list)]
-            if not list_values or all(len(v) == 0 for v in list_values):
-                return True
+        # Si le dict a des clés avec du contenu, il n'est pas vide
+        for key, value in data.items():
+            if isinstance(value, (int, float)) and value != 0:
+                return False
+            if isinstance(value, list) and len(value) > 0:
+                return False
+            if isinstance(value, dict) and len(value) > 0:
+                return False
+            if isinstance(value, str) and value:
+                return False
+        return True
     return False
 
 
 def detect_comparison(user_message):
-    """Détecte si la question demande une comparaison entre régions"""
+    """Détecte si la question demande une comparaison entre 2 ou 3 régions spécifiques"""
     compare_words = ['compare', 'comparer', 'comparaison', 'versus', 'vs',
-                     'contre', 'difference', 'différence', 'rapport', 'entre']
+                     'contre', 'difference', 'différence']
     msg_normalized = normalize_text(user_message)
 
     is_comparison = any(w in msg_normalized for w in compare_words)
+    if not is_comparison:
+        return None
+
+    # Chercher les régions mentionnées, mais éviter les faux positifs
     found_regions = []
     for norm_name, real_name in REGIONS_MAP.items():
-        if norm_name in msg_normalized:
+        # Vérifier que le nom de région est un mot isolé (pas dans "régions")
+        import re
+        pattern = r'\b' + re.escape(norm_name) + r'\b'
+        if re.search(pattern, msg_normalized):
             found_regions.append(real_name)
 
-    if is_comparison and len(found_regions) >= 2:
+    # Limiter à 3 régions max pour les comparaisons
+    if len(found_regions) >= 2 and len(found_regions) <= 3:
         return found_regions
     return None
 
