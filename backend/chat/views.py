@@ -197,15 +197,22 @@ def is_data_empty(data):
 
 def detect_comparison(user_message):
     """Détecte si la question demande une comparaison entre régions"""
+    import unicodedata
+
+    def normalize(text):
+        """Supprime les accents pour la comparaison"""
+        nfkd = unicodedata.normalize('NFKD', text)
+        return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
     regions = ['Dakar', 'Diourbel', 'Fatick', 'Kaffrine', 'Kaolack',
                'Kédougou', 'Kolda', 'Louga', 'Matam', 'Saint-Louis',
                'Sédhiou', 'Tambacounda', 'Thiès', 'Ziguinchor']
 
-    compare_words = ['compare', 'comparer', 'versus', 'vs', 'contre', 'et', 'différence']
-    msg_lower = user_message.lower()
+    compare_words = ['compare', 'comparer', 'versus', 'vs', 'contre', 'difference', 'différence']
+    msg_normalized = normalize(user_message)
 
-    is_comparison = any(w in msg_lower for w in compare_words)
-    found_regions = [r for r in regions if r.lower() in msg_lower]
+    is_comparison = any(w in msg_normalized for w in compare_words)
+    found_regions = [r for r in regions if normalize(r) in msg_normalized]
 
     if is_comparison and len(found_regions) >= 2:
         return found_regions
