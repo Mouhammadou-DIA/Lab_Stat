@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, X, ChevronRight, FileSpreadsheet, FileText, Image, Download } from 'lucide-react'
+import { Info, X, ChevronRight, FileSpreadsheet, FileText, Download } from 'lucide-react'
 import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
-import { exportToExcel, exportToPDF, exportMapToImage, exportMapToPDF } from '../services/export'
+import { exportToExcel, exportToPDF } from '../services/export'
 import { formatNumber, formatPercent } from '../utils/format'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
@@ -48,7 +48,7 @@ function Tooltip({ text, children }) {
 }
 
 // ── Export Menu ───────────────────────────────────────────────────────────────
-function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
+function ExportMenu({ onExcel, onPDF, style = {} }) {
   const [open, setOpen]           = useState(false)
   const [busy, setBusy]           = useState(false)
   const [busyLabel, setBusyLabel] = useState('')
@@ -97,14 +97,6 @@ function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
                 <FileText size={14} style={{ color: '#e11d48' }} /> PDF (.pdf)
-              </button>
-            )}
-            {onPNG && (
-              <button onClick={() => run(onPNG, 'Image…')}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
-                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
-                <Image size={14} style={{ color: '#0891b2' }} /> Image (.png)
               </button>
             )}
           </div>
@@ -338,21 +330,6 @@ export default function Home() {
     exportToPDF(columns, rows, 'Classement NEET par Région — Sénégal', 'classement_neet_regions')
   }
 
-  const mapExportOptions = {
-    title:   selected ? `Carte NEET — ${selected}` : 'Carte NEET — Sénégal',
-    context: selected ? `Région sélectionnée : ${selected}` : 'Vue nationale — toutes régions',
-    stats: kpis ? [
-      { label: 'NEET moyen',          value: `${(kpis.taux_neet_moyen  * 100).toFixed(1)}%`, accent: '#C04A12' },
-      { label: 'Taux emploi moyen',   value: `${(kpis.taux_emploi_moyen * 100).toFixed(1)}%`, accent: '#166534' },
-      { label: 'Communes critiques',  value: kpis.communes_critiques,  accent: '#D42B48' },
-      { label: 'Communes élevées',    value: kpis.communes_elevees,    accent: '#C04A12' },
-      { label: 'Total communes',      value: kpis.total_communes,      accent: '#0D7490' },
-    ] : [],
-  }
-
-  const handleMapPNG = () => exportMapToImage(mapContainerRef.current, 'carte_neet_senegal', mapExportOptions)
-  const handleMapPDF = () => exportMapToPDF(mapContainerRef.current, 'carte_neet_senegal', mapExportOptions)
-
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
 
@@ -437,7 +414,6 @@ export default function Home() {
                   {l.label}
                 </div>
               ))}
-              {!loading && <ExportMenu onPNG={handleMapPNG} onPDF={handleMapPDF} />}
             </div>
           </div>
           {loading ? (

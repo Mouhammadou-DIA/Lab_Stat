@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, ArrowLeft, Check, Download, FileSpreadsheet, FileText, Image } from 'lucide-react'
+import { Info, ArrowLeft, Check, Download, FileSpreadsheet, FileText } from 'lucide-react'
 import api from '../services/api'
 import deptsGeoJson from '../data/departements.json'
-import { exportToExcel, exportToPDF, exportMapToImage, exportMapToPDF } from '../services/export'
+import { exportToExcel, exportToPDF } from '../services/export'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
 const escHtml = (s) =>
@@ -50,7 +50,7 @@ function Skeleton({ w = '100%', h = 20 }) {
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: 6, marginBottom: 6 }} />
 }
 
-function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
+function ExportMenu({ onExcel, onPDF, style = {} }) {
   const [open, setOpen]           = useState(false)
   const [busy, setBusy]           = useState(false)
   const [busyLabel, setBusyLabel] = useState('')
@@ -99,14 +99,6 @@ function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
                 <FileText size={14} style={{ color: '#e11d48' }} /> PDF (.pdf)
-              </button>
-            )}
-            {onPNG && (
-              <button onClick={() => run(onPNG, 'Image…')}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
-                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
-                <Image size={14} style={{ color: '#0891b2' }} /> Image (.png)
               </button>
             )}
           </div>
@@ -321,29 +313,6 @@ export default function Territoire() {
     exportToPDF(columns, rows, `Communes — ${selDep || selReg || 'Territoire'}`, `communes_${(selDep || 'territoire').replace(/\s+/g, '_').toLowerCase()}`)
   }
 
-  const slug = (selReg || 'senegal').replace(/\s+/g, '_').toLowerCase()
-  const neetRegPct = statsReg?.marche?.taux_neet_moyen != null
-    ? ((statsReg.marche.taux_neet_moyen > 1 ? statsReg.marche.taux_neet_moyen : statsReg.marche.taux_neet_moyen * 100)).toFixed(1) + '%'
-    : '—'
-  const emploiRegPct = statsReg?.marche?.taux_emploi_moyen != null
-    ? ((statsReg.marche.taux_emploi_moyen > 1 ? statsReg.marche.taux_emploi_moyen : statsReg.marche.taux_emploi_moyen * 100)).toFixed(1) + '%'
-    : '—'
-
-  const deptMapExportOptions = {
-    title:   `Carte des Départements — ${selReg || 'Sénégal'}`,
-    context: selReg ? `Région : ${selReg}` : 'Vue nationale',
-    stats: statsReg ? [
-      { label: 'Taux NEET',         value: neetRegPct,                           accent: '#C04A12' },
-      { label: 'Taux emploi',       value: emploiRegPct,                          accent: '#166534' },
-      { label: 'Demandes',          value: statsReg.demandes?.total?.toLocaleString('fr') ?? '—', accent: '#7c3aed' },
-      { label: 'Offres',            value: statsReg.offres?.total?.toLocaleString('fr')   ?? '—', accent: '#0D7490' },
-      { label: 'Nb départements',   value: depts.length || '—',                  accent: '#0C1D3A' },
-    ] : [],
-  }
-
-  const handleMapPNG = () => exportMapToImage(deptMapContainerRef.current, `carte_departements_${slug}`, deptMapExportOptions)
-  const handleMapPDF = () => exportMapToPDF(deptMapContainerRef.current, `carte_departements_${slug}`, deptMapExportOptions)
-
   const currentStats   = statsCom || statsDep || statsReg
   const currentLabel   = selCom || selDep || selReg || 'Sénégal'
   const currentLoading = loadCom || loadDep || loadReg
@@ -507,10 +476,6 @@ export default function Territoire() {
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title"><span className="dot d-teal" />Carte des départements — {selReg}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ fontSize: 11, color: C.muted }}>Cliquez sur un département</span>
-                      <ExportMenu onPNG={handleMapPNG} onPDF={handleMapPDF} />
-                    </div>
                   </div>
                   <DeptMap regionNom={selReg} selectedDept={selDep} onSelectDept={selectDept} statsData={statsReg} containerRef={deptMapContainerRef} />
                 </div>
