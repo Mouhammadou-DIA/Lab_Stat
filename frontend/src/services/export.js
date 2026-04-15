@@ -135,7 +135,7 @@ async function captureElement(element) {
     allowTaint:   false,
     useCORS:      true,
     backgroundColor: '#FAF8F5',
-    scale:        2,
+    scale:        1,
     logging:      false,
     imageTimeout: 20000,
     ignoreElements: el => el.classList?.contains('leaflet-control-zoom'),
