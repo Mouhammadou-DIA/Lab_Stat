@@ -45,48 +45,46 @@ def get_model():
     global _model
     if _model is not None:
         return _model
-
-    from sentence_transformers import SentenceTransformer
-    index = load_index()
-    model_name = index['model'] if index else 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'
-    _model = SentenceTransformer(model_name)
-    return _model
+    try:
+        from sentence_transformers import SentenceTransformer
+        index = load_index()
+        model_name = index['model'] if index else 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'
+        _model = SentenceTransformer(model_name)
+        return _model
+    except ImportError:
+        return None
 
 
 def search_rapport(query, top_k=TOP_K):
-    """
-    Cherche les chunks les plus pertinents dans le rapport.
-
-    Args:
-        query: La question de l'utilisateur
-        top_k: Nombre de résultats à retourner
-
-    Returns:
-        Liste de dicts {text, page, score} ou None si pas d'index
-    """
     index = load_index()
     if not index or not index['chunks']:
         return None
 
     model = get_model()
+    if model is None:
+        # Fallback : recherche par mots-clés simple
+        return search_by_keywords(query, index, top_k)
 
-    # Générer l'embedding de la question
     query_embedding = model.encode([query], normalize_embeddings=True)[0]
-
-    # Calculer la similarité cosinus avec chaque chunk
     results = []
     for chunk in index['chunks']:
         similarity = float(np.dot(query_embedding, chunk['embedding']))
         if similarity >= SIMILARITY_THRESHOLD:
-            results.append({
-                'text': chunk['text'],
-                'page': chunk['page'],
-                'score': round(similarity, 4)
-            })
-
-    # Trier par score décroissant
+            results.append({'text': chunk['text'], 'page': chunk['page'], 'score': round(similarity, 4)})
     results.sort(key=lambda x: x['score'], reverse=True)
+    return results[:top_k] if results else None
 
+
+def search_by_keywords(query, index, top_k=TOP_K):
+    """Recherche simple par mots-clés quand le modèle n'est pas disponible"""
+    query_words = set(query.lower().split())
+    results = []
+    for chunk in index['chunks']:
+        text_lower = chunk['text'].lower()
+        score = sum(1 for w in query_words if w in text_lower) / max(len(query_words), 1)
+        if score > 0.2:
+            results.append({'text': chunk['text'], 'page': chunk['page'], 'score': round(score, 4)})
+    results.sort(key=lambda x: x['score'], reverse=True)
     return results[:top_k] if results else None
 
 

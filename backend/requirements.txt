@@ -21,7 +21,3 @@ psycopg[binary]
 djangorestframework-simplejwt>=5.3
 django-extensions==3.2.3
 requests>=2.31.0
-PyMuPDF>=1.24.0
-sentence-transformers>=2.2.0
-numpy>=1.24.0
-
