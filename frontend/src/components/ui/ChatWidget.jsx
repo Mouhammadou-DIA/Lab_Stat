@@ -70,7 +70,7 @@ export default function ChatWidget() {
   // ── Suggestions rapides ──
   const suggestions = [
     "Indicateurs nationaux ?",
-    "Taux NEET à Dakar ?",
+    "Résumé du rapport Q4 2025",
     "Filières en déficit ?"
   ];
 
