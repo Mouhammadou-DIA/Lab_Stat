@@ -293,7 +293,6 @@ def is_data_empty(data):
             return True
         if 'error' in data:
             return True
-        # Si le dict a des clés avec du contenu, il n'est pas vide
         for key, value in data.items():
             if isinstance(value, (int, float)) and value != 0:
                 return False
