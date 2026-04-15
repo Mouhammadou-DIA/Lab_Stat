@@ -215,7 +215,7 @@ function BarChart({ data, keyLabel, keyValue, color = '#6b7ff0' }) {
           <div className="bar-track">
             <div className="bar-fill" style={{ width: `${Math.round((d[keyValue] || 0) / max * 100)}%`, background: color }} />
           </div>
-          <div className="bar-num">{(d[keyValue] || 0).toLocaleString('fr')}</div>
+          <div className="bar-num">{(d[keyValue] || 0).toLocaleString('de-DE')}</div>
         </div>
       ))}
     </div>
@@ -335,8 +335,8 @@ export default function Territoire() {
     stats: statsReg ? [
       { label: 'Taux NEET',         value: neetRegPct,                           accent: '#C04A12' },
       { label: 'Taux emploi',       value: emploiRegPct,                          accent: '#166534' },
-      { label: 'Demandes',          value: statsReg.demandes?.total?.toLocaleString('fr') ?? '—', accent: '#7c3aed' },
-      { label: 'Offres',            value: statsReg.offres?.total?.toLocaleString('fr')   ?? '—', accent: '#0D7490' },
+      { label: 'Demandes',          value: statsReg.demandes?.total?.toLocaleString('de-DE') ?? '—', accent: '#7c3aed' },
+      { label: 'Offres',            value: statsReg.offres?.total?.toLocaleString('de-DE')   ?? '—', accent: '#0D7490' },
       { label: 'Nb départements',   value: depts.length || '—',                  accent: '#0C1D3A' },
     ] : [],
   }
@@ -484,7 +484,7 @@ export default function Territoire() {
                       <div className="kpi-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{k.label} <Info size={11} style={{ color: C.cyan }} aria-hidden /></div>
                       {currentLoading ? <Skeleton h={30} w="60%" /> : (
                         <div className="kpi-value" style={{ color: k.color }}>
-                          {typeof k.value === 'number' ? k.value.toLocaleString('fr') : k.value ?? '—'}
+                          {typeof k.value === 'number' ? k.value.toLocaleString('de-DE') : k.value ?? '—'}
                         </div>
                       )}
                     </div>
@@ -530,7 +530,7 @@ export default function Territoire() {
                     </div>
                     {currentStats?.demandes?.total && (
                       <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: C.muted, background: C.slab, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 10 }}>
-                        {currentStats.demandes.total.toLocaleString('fr')}
+                        {currentStats.demandes.total.toLocaleString('de-DE')}
                       </span>
                     )}
                   </div>
@@ -566,7 +566,7 @@ export default function Territoire() {
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
                                     <span style={{ fontSize: 12, color: C.text }}>{g.genre}</span>
                                     <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color }}>
-                                      {pct}% ({(g.count || 0).toLocaleString('fr')})
+                                      {pct}% ({(g.count || 0).toLocaleString('de-DE')})
                                     </span>
                                   </div>
                                   <div style={{ height: 20, background: C.track, borderRadius: 6, overflow: 'hidden' }}>
