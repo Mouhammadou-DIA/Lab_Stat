@@ -104,6 +104,8 @@ def call_groq_api(messages, max_tokens=512):
 def call_internal_endpoint(tool_name, params):
     """Appelle un endpoint interne de l'API Django via RequestFactory"""
     from django.test import RequestFactory
+    from django.contrib.auth import get_user_model
+    from rest_framework.request import Request
     from stats.views import (
         KPIsView, DemandesStatsView, OffresStatsView,
         MarcheStatsView, PotentialitesStatsView,
@@ -130,6 +132,12 @@ def call_internal_endpoint(tool_name, params):
     url = f"/api/stats/?{query_string}" if query_string else "/api/stats/"
 
     request = factory.get(url)
+    
+    # Injecter un utilisateur pour passer l'authentification
+    User = get_user_model()
+    user = User.objects.first()
+    request.user = user
+
     view = view_class.as_view()
     response = view(request)
 
