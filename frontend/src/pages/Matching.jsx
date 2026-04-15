@@ -153,8 +153,8 @@ export default function Matching() {
     const rows = filtered.map(item => [
       item.filiere || item.domaine || '—',
       item.domaine || '—',
-      item.demande?.toLocaleString('fr') ?? '—',
-      item.offre?.toLocaleString('fr') ?? '—',
+      item.demande?.toLocaleString('de-DE') ?? '—',
+      item.offre?.toLocaleString('de-DE') ?? '—',
       item.offre && item.demande ? `${(item.offre / item.demande * 100).toFixed(0)}%` : '—',
       typeConfig[item.type]?.label || item.type,
     ])
@@ -314,10 +314,10 @@ export default function Matching() {
                     {item.domaine && item.filiere && <div style={{ fontSize: 11, color: M.muted, marginTop: 2 }}>{item.domaine}</div>}
                   </div>
                   <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>
-                    {item.demande?.toLocaleString('fr') ?? '—'}
+                    {item.demande?.toLocaleString('de-DE') ?? '—'}
                   </div>
                   <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: M.cyan, fontWeight: 600 }}>
-                    {item.offre?.toLocaleString('fr') ?? '—'}
+                    {item.offre?.toLocaleString('de-DE') ?? '—'}
                   </div>
                   <div>
                     {ratio != null && (
@@ -360,7 +360,7 @@ export default function Matching() {
                   <div className="kpi-label">{k.label}</div>
                   {loadBes ? <Skeleton h={28} w="50%" /> : (
                     <div className="kpi-value" style={{ color: k.color }}>
-                      {typeof k.value === 'number' ? k.value.toLocaleString('fr') : (k.value ?? '—')}
+                      {typeof k.value === 'number' ? k.value.toLocaleString('de-DE') : (k.value ?? '—')}
                     </div>
                   )}
                   <div className="kpi-sub">{k.sub}</div>
@@ -501,7 +501,7 @@ export default function Matching() {
                     <div style={{ fontSize: 12, fontWeight: 600, color: M.heading }}>{g.filiere || g.domaine}</div>
                   </div>
                   <div style={{ fontSize: 11, color: M.muted, lineHeight: 1.5 }}>
-                    Déficit de <span style={{ color: '#e11d48', fontWeight: 600 }}>{((g.demande || 0) - (g.offre || 0)).toLocaleString('fr')}</span> places.
+                    Déficit de <span style={{ color: '#e11d48', fontWeight: 600 }}>{((g.demande || 0) - (g.offre || 0)).toLocaleString('de-DE')}</span> places.
                     Ouvrir de nouvelles offres dans cette filière.
                   </div>
                 </div>

@@ -5,17 +5,16 @@
 /**
  * Formate un nombre avec séparateur de milliers
  * @param {number|string} value - Valeur à formater
- * @param {string} locale - Locale (défaut: 'fr-FR')
  * @returns {string} Nombre formaté
  * 
  * Exemples:
- * formatNumber(1234) → "1 234"
- * formatNumber(1234567) → "1 234 567"
- * formatNumber(1234.56) → "1 234,56"
+ * formatNumber(1234) → "1.234"
+ * formatNumber(1234567) → "1.234.567"
+ * formatNumber(1234.56) → "1.234,56"
  */
-export function formatNumber(value, locale = 'fr-FR') {
+export function formatNumber(value) {
   if (value == null || value === '' || isNaN(value)) return '—'
-  return Number(value).toLocaleString(locale)
+  return Number(value).toLocaleString('de-DE')
 }
 
 /**
@@ -43,7 +42,7 @@ export function formatPercent(value, decimals = 1) {
  * @returns {string} Montant formaté
  * 
  * Exemples:
- * formatCurrency(450000) → "450 000 FCFA"
+ * formatCurrency(450000) → "450.000 FCFA"
  */
 export function formatCurrency(value) {
   if (value == null || isNaN(value)) return '—'

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, X, ChevronRight, FileSpreadsheet, FileText, Download } from 'lucide-react'
+import { Info, X, ChevronRight, FileSpreadsheet, FileText, Image, Download } from 'lucide-react'
 import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
-import { exportToExcel, exportToPDF } from '../services/export'
+import regionsBorders from '../data/regions_borders.json'
+import { exportToExcel, exportToPDF, exportMapToImage, exportMapToPDF } from '../services/export'
 import { formatNumber, formatPercent } from '../utils/format'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
@@ -48,7 +49,7 @@ function Tooltip({ text, children }) {
 }
 
 // ── Export Menu ───────────────────────────────────────────────────────────────
-function ExportMenu({ onExcel, onPDF, style = {} }) {
+function ExportMenu({ onExcel, onPDF, onPNG, style = {} }) {
   const [open, setOpen]           = useState(false)
   const [busy, setBusy]           = useState(false)
   const [busyLabel, setBusyLabel] = useState('')
@@ -97,6 +98,14 @@ function ExportMenu({ onExcel, onPDF, style = {} }) {
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
                 <FileText size={14} style={{ color: '#e11d48' }} /> PDF (.pdf)
+              </button>
+            )}
+            {onPNG && (
+              <button onClick={() => run(onPNG, 'Image…')}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
+                onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                <Image size={14} style={{ color: '#0891b2' }} /> Image (.png)
               </button>
             )}
           </div>
@@ -154,11 +163,12 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
     mapObj.current = map
   }, [])
 
-  // ── Étape 2 : dessiner/mettre à jour les marqueurs ───────────────────────────
+  // ── Étape 2 : dessiner polygones + marqueurs + labels ─────────────────────────
   useEffect(() => {
     const L = window.L
     if (!L || !mapObj.current) return
 
+    // Nettoyer les couches précédentes
     if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
 
     const getNEET = (nom) => {
@@ -176,7 +186,34 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
       return '#D42B48'
     }
 
-    const layer = L.geoJSON(regionsGeoJson, {
+    // ── Couche 1 : Polygones des régions (fond) ─────────────────────────────
+    const bordersLayer = L.geoJSON(regionsBorders, {
+      style: (feature) => {
+        const nom  = feature.properties.name || ''
+        const neet = getNEET(nom)
+        const isSel = selectedRegion === nom
+        return {
+          fillColor:   getColor(neet),
+          fillOpacity: isSel ? 0.35 : 0.18,
+          color:       isSel ? '#0C1D3A' : '#8A7668',
+          weight:      isSel ? 2.5 : 1,
+          opacity:     isSel ? 0.8 : 0.5,
+        }
+      },
+      onEachFeature: (feature, lyr) => {
+        const nom = feature.properties.name || ''
+        lyr.on('click', () => onSelectRegion(nom))
+        lyr.on('mouseover', () => {
+          if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.3, weight: 1.5 })
+        })
+        lyr.on('mouseout', () => {
+          if (selectedRegion !== nom) lyr.setStyle({ fillOpacity: 0.18, weight: 1 })
+        })
+      }
+    })
+
+    // ── Couche 2 : CircleMarkers (par-dessus) ───────────────────────────────
+    const markersLayer = L.geoJSON(regionsGeoJson, {
       pointToLayer: (feature, latlng) => {
         const nom  = feature.properties.name || ''
         const neet = getNEET(nom)
@@ -210,11 +247,42 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
       }
     })
 
-    layer.addTo(mapObj.current)
-    layerRef.current = layer
+    // ── Couche 3 : Labels des régions ───────────────────────────────────────
+    const labelsLayer = L.layerGroup()
+    regionsGeoJson.features.forEach(feature => {
+      const nom = feature.properties.name || ''
+      const [lng, lat] = feature.geometry.coordinates
+      const isSel = selectedRegion === nom
 
+      const label = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: 'region-label',
+          html: `<div style="
+            font-family: Plus Jakarta Sans, system-ui, sans-serif;
+            font-size: ${isSel ? '11px' : '10px'};
+            font-weight: ${isSel ? '700' : '600'};
+            color: ${isSel ? '#0C1D3A' : '#3A2E24'};
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.9), -1px -1px 2px rgba(255,255,255,0.9), 0 0 4px rgba(255,255,255,0.8);
+            white-space: nowrap;
+            pointer-events: none;
+            text-align: center;
+          ">${escHtml(nom)}</div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, -14],
+        }),
+        interactive: false,
+      })
+      labelsLayer.addLayer(label)
+    })
+
+    // ── Ajouter les couches dans l'ordre ────────────────────────────────────
+    const group = L.layerGroup([bordersLayer, markersLayer, labelsLayer])
+    group.addTo(mapObj.current)
+    layerRef.current = group
+
+    // Zoom
     if (!selectedRegion) {
-      try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+      try { mapObj.current.fitBounds(bordersLayer.getBounds(), { padding: [30, 30] }) } catch (_) {}
     } else {
       const feat = regionsGeoJson.features.find(f => f.properties.name === selectedRegion)
       if (feat) {
@@ -232,6 +300,7 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
         .leaflet-tooltip-top::before { display: none !important; }
         .leaflet-control-zoom a { background: #fff !important; color: #334155 !important; border-color: #e2e8f0 !important; }
         .leaflet-control-zoom { border: 1px solid #e2e8f0 !important; border-radius: 8px !important; overflow: hidden; box-shadow: 0 2px 8px rgba(15,23,42,0.08) !important; }
+        .region-label { background: none !important; border: none !important; box-shadow: none !important; }
       `}</style>
     </>
   )
@@ -330,6 +399,21 @@ export default function Home() {
     exportToPDF(columns, rows, 'Classement NEET par Région — Sénégal', 'classement_neet_regions')
   }
 
+  const mapExportOptions = {
+    title:   selected ? `Carte NEET — ${selected}` : 'Carte NEET — Sénégal',
+    context: selected ? `Région sélectionnée : ${selected}` : 'Vue nationale — toutes régions',
+    stats: kpis ? [
+      { label: 'NEET moyen',          value: `${(kpis.taux_neet_moyen  * 100).toFixed(1)}%`, accent: '#C04A12' },
+      { label: 'Taux emploi moyen',   value: `${(kpis.taux_emploi_moyen * 100).toFixed(1)}%`, accent: '#166534' },
+      { label: 'Communes critiques',  value: kpis.communes_critiques,  accent: '#D42B48' },
+      { label: 'Communes élevées',    value: kpis.communes_elevees,    accent: '#C04A12' },
+      { label: 'Total communes',      value: kpis.total_communes,      accent: '#0D7490' },
+    ] : [],
+  }
+
+  const handleMapPNG = () => exportMapToImage(mapContainerRef.current, 'carte_neet_senegal', mapExportOptions)
+  const handleMapPDF = () => exportMapToPDF(mapContainerRef.current, 'carte_neet_senegal', mapExportOptions)
+
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
 
@@ -414,6 +498,7 @@ export default function Home() {
                   {l.label}
                 </div>
               ))}
+              {!loading && <ExportMenu onPNG={handleMapPNG} onPDF={handleMapPDF} />}
             </div>
           </div>
           {loading ? (

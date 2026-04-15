@@ -82,7 +82,7 @@ export function SenegalMap({
             layer.bindTooltip(
               `<div style="font-family:IBM Plex Sans,sans-serif;font-size:12px;padding:4px 8px">
                 <strong>${feature.properties.name}</strong><br/>
-                ${found ? `${valueKey}: <b>${found[valueKey]?.toLocaleString('fr-FR')}</b>` : 'Aucune donnée'}
+                ${found ? `${valueKey}: <b>${found[valueKey]?.toLocaleString('de-DE')}</b>` : 'Aucune donnée'}
               </div>`,
               { sticky: true, className: 'leaflet-tooltip-custom' }
             )

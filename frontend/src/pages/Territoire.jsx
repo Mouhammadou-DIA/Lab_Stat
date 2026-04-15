@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Info, ArrowLeft, Check, Download, FileSpreadsheet, FileText } from 'lucide-react'
 import api from '../services/api'
 import deptsGeoJson from '../data/departements.json'
+import regionsBorders from '../data/regions_borders.json'
+import deptsBorders from '../data/departements_borders.json'
 import { exportToExcel, exportToPDF } from '../services/export'
 
 /* Échappe les caractères HTML pour éviter le XSS dans les tooltips Leaflet */
@@ -114,7 +116,6 @@ function DeptMap({ regionNom, selectedDept, onSelectDept, containerRef }) {
   const mapObj   = useRef(null)
   const layerRef = useRef(null)
 
-  // ── Étape 1 : init carte (une seule fois) ────────────────────────────────────
   useEffect(() => {
     if (mapObj.current) return
     const L = window.L
@@ -129,19 +130,50 @@ function DeptMap({ regionNom, selectedDept, onSelectDept, containerRef }) {
     mapObj.current = map
   }, [])
 
-  // ── Étape 2 : filtrer et dessiner les marqueurs ───────────────────────────────
   useEffect(() => {
     const L = window.L
     if (!L || !mapObj.current || !regionNom) return
 
     if (layerRef.current) { layerRef.current.remove(); layerRef.current = null }
 
+    // ── Couche 1 : Polygones départements (fond) ────────────────────────────
+    const deptPolygons = {
+      ...deptsBorders,
+      features: deptsBorders.features.filter(f =>
+        (f.properties.region || '').toLowerCase() === regionNom.toLowerCase()
+      )
+    }
+
+    const bordersLayer = L.geoJSON(deptPolygons, {
+      style: (feature) => {
+        const nom  = feature.properties.name || ''
+        const isSel = selectedDept === nom
+        return {
+          fillColor:   isSel ? '#1e3a8a' : '#0891b2',
+          fillOpacity: isSel ? 0.3 : 0.12,
+          color:       isSel ? '#1e3a8a' : '#64748b',
+          weight:      isSel ? 2.5 : 1,
+          opacity:     isSel ? 0.8 : 0.5,
+        }
+      },
+      onEachFeature: (feature, lyr) => {
+        const nom = feature.properties.name || ''
+        lyr.on('click', () => onSelectDept(nom))
+        lyr.on('mouseover', () => {
+          if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 0.25, weight: 1.5 })
+        })
+        lyr.on('mouseout', () => {
+          if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 0.12, weight: 1 })
+        })
+      }
+    })
+
+    // ── Couche 2 : CircleMarkers (par-dessus) ───────────────────────────────
     const features = deptsGeoJson.features.filter(f =>
       (f.properties.region || '').toLowerCase().includes(regionNom.toLowerCase())
     )
-    if (!features.length) return
 
-    const layer = L.geoJSON({ ...deptsGeoJson, features }, {
+    const markersLayer = features.length ? L.geoJSON({ ...deptsGeoJson, features }, {
       pointToLayer: (f, latlng) => {
         const nom   = f.properties.name || ''
         const isSel = selectedDept === nom
@@ -166,14 +198,19 @@ function DeptMap({ regionNom, selectedDept, onSelectDept, containerRef }) {
         lyr.on('mouseover', () => { if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 1, weight: 3 }) })
         lyr.on('mouseout',  () => { if (selectedDept !== nom) lyr.setStyle({ fillOpacity: 0.88, weight: 2 }) })
       }
-    })
+    }) : L.layerGroup()
 
-    layer.addTo(mapObj.current)
-    layerRef.current = layer
+    // ── Grouper et ajouter ──────────────────────────────────────────────────
+    const group = L.layerGroup([bordersLayer, markersLayer])
+    group.addTo(mapObj.current)
+    layerRef.current = group
 
-    if (!selectedDept) {
-      try { mapObj.current.fitBounds(layer.getBounds(), { padding: [30, 30] }) } catch (_) {}
-    } else {
+    // Zoom sur les polygones de la région
+    if (deptPolygons.features.length) {
+      try { mapObj.current.fitBounds(bordersLayer.getBounds(), { padding: [30, 30] }) } catch (_) {}
+    }
+
+    if (selectedDept) {
       const feat = features.find(f => f.properties.name === selectedDept)
       if (feat) {
         const [lng, lat] = feat.geometry.coordinates
@@ -207,7 +244,7 @@ function BarChart({ data, keyLabel, keyValue, color = '#6b7ff0' }) {
           <div className="bar-track">
             <div className="bar-fill" style={{ width: `${Math.round((d[keyValue] || 0) / max * 100)}%`, background: color }} />
           </div>
-          <div className="bar-num">{(d[keyValue] || 0).toLocaleString('fr')}</div>
+          <div className="bar-num">{(d[keyValue] || 0).toLocaleString('de-DE')}</div>
         </div>
       ))}
     </div>
@@ -241,12 +278,10 @@ export default function Territoire() {
   const [potReg,      setPotReg]    = useState(null)
   const deptMapContainerRef = useRef(null)
 
-  // Charger régions
   useEffect(() => {
     api.get('/regions/?page_size=100').then(r => setRegions(r.data?.results || r.data || []))
   }, [])
 
-  // Charger stats région
   useEffect(() => {
     if (!selReg) { setStatsReg(null); setDepts([]); setPotReg(null); return }
     setLoadReg(true); setStatsReg(null); setSelDep(''); setStatsDep(null); setSelCom(null); setStatsCom(null); setPotReg(null)
@@ -264,7 +299,6 @@ export default function Territoire() {
     }).catch(console.error).finally(() => setLoadReg(false))
   }, [selReg])
 
-  // Charger stats département
   useEffect(() => {
     if (!selDep) { setStatsDep(null); setCommunes([]); return }
     setLoadDep(true); setStatsDep(null); setSelCom(null); setStatsCom(null)
@@ -280,7 +314,6 @@ export default function Territoire() {
     }).catch(console.error).finally(() => setLoadDep(false))
   }, [selDep])
 
-  // Charger stats commune
   useEffect(() => {
     if (!selCom) { setStatsCom(null); return }
     setLoadCom(true)
@@ -297,7 +330,6 @@ export default function Territoire() {
   const selectRegion = (nom) => { setSelReg(nom); setSelDep(''); setSelCom(null); setSearchParams({ region: nom }) }
   const selectDept   = (nom) => { setSelDep(nom); setSelCom(null); setSearchParams({ region: selReg, departement: nom }) }
 
-  // ── Export handlers ───────────────────────────────────────────────────────
   const handleExcelCommunes = () => {
     const rows = communes.map(c => ({
       'Commune':     c.nom || '—',
@@ -361,7 +393,6 @@ export default function Territoire() {
         {/* Sidebar navigation */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-          {/* Régions */}
           <div className="card">
             <div className="card-header"><div className="card-title"><span className="dot d-orange" />Régions</div></div>
             <div style={{ maxHeight: 250, overflowY: 'auto', padding: '6px 0' }}>
@@ -380,7 +411,6 @@ export default function Territoire() {
             </div>
           </div>
 
-          {/* Départements */}
           {selReg && (
             <div className="card">
               <div className="card-header"><div className="card-title"><span className="dot d-teal" />Départements</div></div>
@@ -404,7 +434,6 @@ export default function Territoire() {
             </div>
           )}
 
-          {/* Communes */}
           {selDep && communes.length > 0 && (
             <div className="card">
               <div className="card-header">
@@ -453,7 +482,7 @@ export default function Territoire() {
                       <div className="kpi-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{k.label} <Info size={11} style={{ color: C.cyan }} aria-hidden /></div>
                       {currentLoading ? <Skeleton h={30} w="60%" /> : (
                         <div className="kpi-value" style={{ color: k.color }}>
-                          {typeof k.value === 'number' ? k.value.toLocaleString('fr') : k.value ?? '—'}
+                          {typeof k.value === 'number' ? k.value.toLocaleString('de-DE') : k.value ?? '—'}
                         </div>
                       )}
                     </div>
@@ -461,7 +490,6 @@ export default function Territoire() {
                 ))}
               </div>
 
-              {/* Titre + badge */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 20, color: C.heading }}>{currentLabel}</div>
                 {neetPct != null && (
@@ -477,14 +505,13 @@ export default function Territoire() {
                   <div className="card-header">
                     <div className="card-title"><span className="dot d-teal" />Carte des départements — {selReg}</div>
                   </div>
-                  <DeptMap regionNom={selReg} selectedDept={selDep} onSelectDept={selectDept} statsData={statsReg} containerRef={deptMapContainerRef} />
+                  <DeptMap regionNom={selReg} selectedDept={selDep} onSelectDept={selectDept} containerRef={deptMapContainerRef} />
                 </div>
               )}
 
               {/* Graphiques */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
 
-                {/* Demandes par domaine */}
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title">
@@ -495,7 +522,7 @@ export default function Territoire() {
                     </div>
                     {currentStats?.demandes?.total && (
                       <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: C.muted, background: C.slab, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 10 }}>
-                        {currentStats.demandes.total.toLocaleString('fr')}
+                        {currentStats.demandes.total.toLocaleString('de-DE')}
                       </span>
                     )}
                   </div>
@@ -506,7 +533,6 @@ export default function Territoire() {
                   </div>
                 </div>
 
-                {/* Genre */}
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title">
@@ -531,7 +557,7 @@ export default function Territoire() {
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
                                     <span style={{ fontSize: 12, color: C.text }}>{g.genre}</span>
                                     <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color }}>
-                                      {pct}% ({(g.count || 0).toLocaleString('fr')})
+                                      {pct}% ({(g.count || 0).toLocaleString('de-DE')})
                                     </span>
                                   </div>
                                   <div style={{ height: 20, background: C.track, borderRadius: 6, overflow: 'hidden' }}>
@@ -549,7 +575,6 @@ export default function Territoire() {
                   </div>
                 </div>
 
-                {/* Offres */}
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title">
@@ -575,7 +600,6 @@ export default function Territoire() {
                   </div>
                 </div>
 
-                {/* Marché travail */}
                 <div className="card">
                   <div className="card-header">
                     <div className="card-title">
@@ -628,36 +652,24 @@ export default function Territoire() {
               {/* Données complémentaires */}
               {currentStats && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-
-                  {/* Vulnérabilités */}
                   <div className="card">
-                    <div className="card-header">
-                      <div className="card-title"><span className="dot d-red" />Vulnérabilités</div>
-                    </div>
+                    <div className="card-header"><div className="card-title"><span className="dot d-red" />Vulnérabilités</div></div>
                     <div className="card-body">
                       {currentLoading ? Array(4).fill(0).map((_, i) => <Skeleton key={i} h={14} />) :
                         <BarChart data={currentStats?.demandes?.par_vulnerabilite} keyLabel="vulnerabilite" keyValue="count" color="#e11d48" />
                       }
                     </div>
                   </div>
-
-                  {/* Niveau de formation */}
                   <div className="card">
-                    <div className="card-header">
-                      <div className="card-title"><span className="dot d-teal" />Niveau de diplôme</div>
-                    </div>
+                    <div className="card-header"><div className="card-title"><span className="dot d-teal" />Niveau de diplôme</div></div>
                     <div className="card-body">
                       {currentLoading ? Array(4).fill(0).map((_, i) => <Skeleton key={i} h={14} />) :
                         <BarChart data={currentStats?.demandes?.par_niveau} keyLabel="niv_form_dip" keyValue="count" color="#0891b2" />
                       }
                     </div>
                   </div>
-
-                  {/* Situation professionnelle */}
                   <div className="card">
-                    <div className="card-header">
-                      <div className="card-title"><span className="dot d-orange" />Situation professionnelle</div>
-                    </div>
+                    <div className="card-header"><div className="card-title"><span className="dot d-orange" />Situation professionnelle</div></div>
                     <div className="card-body">
                       {currentLoading ? Array(4).fill(0).map((_, i) => <Skeleton key={i} h={14} />) :
                         <BarChart data={currentStats?.demandes?.par_situation} keyLabel="situation_professionnelle" keyValue="count" color="#f59e0b" />
@@ -680,7 +692,6 @@ export default function Territoire() {
                     </span>
                   </div>
                   <div className="card-body">
-                    {/* Secteurs dominants */}
                     {potReg.top_secteurs?.length > 0 && (
                       <div style={{ marginBottom: 18 }}>
                         <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.muted, fontWeight: 700, marginBottom: 10 }}>
@@ -690,8 +701,6 @@ export default function Territoire() {
                           {potReg.top_secteurs.slice(0, 14).map((s, i) => {
                             const palette = ['#f59e0b','#0891b2','#7c3aed','#059669','#e11d48','#0284c7','#9333ea','#16a34a','#d97706','#0e7490','#6d28d9','#065f46','#be123c','#1d4ed8']
                             const color = palette[i % palette.length]
-                            const maxTotal = potReg.top_secteurs[0]?.total || 1
-                            const pct = Math.round(s.total / maxTotal * 100)
                             return (
                               <div key={i} style={{ background: `${color}12`, border: `1px solid ${color}35`, borderRadius: 22, padding: '5px 14px', display: 'flex', alignItems: 'center', gap: 7 }}>
                                 <div style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
@@ -701,7 +710,6 @@ export default function Territoire() {
                             )
                           })}
                         </div>
-                        {/* Barre de fréquence top 5 */}
                         <div style={{ marginTop: 14 }}>
                           {potReg.top_secteurs.slice(0, 5).map((s, i) => {
                             const palette = ['#f59e0b','#0891b2','#7c3aed','#059669','#e11d48']
@@ -721,7 +729,6 @@ export default function Territoire() {
                       </div>
                     )}
 
-                    {/* Communes avec leur potentiel */}
                     {(() => {
                       const potCommunes = (potReg.toutes || []).filter(p =>
                         !selDep || (p['commune__departement__nom'] || '').toLowerCase() === selDep.toLowerCase()
