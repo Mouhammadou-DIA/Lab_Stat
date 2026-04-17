@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Loader2, Minus, RotateCcw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 
 export default function ChatWidget() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [message, setMessage] = useState('');
@@ -33,17 +35,17 @@ export default function ChatWidget() {
         content: response.data.response
       }]);
     } catch (error) {
-      console.error('Erreur chat:', error);
+      console.error('Chat error:', error);
 
       const status = error.response?.status;
-      let errorMsg = "Désolé, une erreur s'est produite. Veuillez réessayer.";
+      let errorMsg = t('chat.error_generic');
 
       if (status === 503) {
-        errorMsg = "Le modèle IA est en cours de chargement. Réessayez dans quelques secondes.";
+        errorMsg = t('chat.error_model_loading');
       } else if (status === 401) {
-        errorMsg = "Votre session a expiré. Veuillez vous reconnecter.";
+        errorMsg = t('chat.error_session');
       } else if (!error.response) {
-        errorMsg = "Impossible de contacter le serveur. Vérifiez votre connexion.";
+        errorMsg = t('chat.error_network');
       }
 
       setMessages(prev => [...prev, {
@@ -69,9 +71,9 @@ export default function ChatWidget() {
 
   // ── Suggestions rapides ──
   const suggestions = [
-    "Indicateurs nationaux ?",
-    "Résumé du rapport Q4 2025",
-    "Filières en déficit ?"
+    t('chat.suggestion_1'),
+    t('chat.suggestion_2'),
+    t('chat.suggestion_3'),
   ];
 
   return (
@@ -81,7 +83,7 @@ export default function ChatWidget() {
         <button
           onClick={() => setIsOpen(true)}
           className="fixed bottom-6 right-6 bg-[#1e3a5f] hover:bg-[#2d5a8f] text-white rounded-full p-4 shadow-lg transition-all duration-300 hover:scale-110 z-50"
-          aria-label="Ouvrir le chat"
+          aria-label={t('common.open_chat')}
         >
           <MessageCircle size={28} />
         </button>
@@ -99,7 +101,7 @@ export default function ChatWidget() {
           >
             <div className="flex items-center gap-2">
               <MessageCircle size={20} />
-              <h3 className="font-semibold text-sm">Assistant 3FPT</h3>
+              <h3 className="font-semibold text-sm">{t('chat.title')}</h3>
             </div>
             <div className="flex items-center gap-1">
               {messages.length > 0 && (
@@ -109,8 +111,8 @@ export default function ChatWidget() {
                     handleClear();
                   }}
                   className="hover:bg-white/20 rounded p-1 transition-colors"
-                  aria-label="Effacer la conversation"
-                  title="Effacer"
+                  aria-label={t('common.clear_conversation')}
+                  title={t('common.clear')}
                 >
                   <RotateCcw size={16} />
                 </button>
@@ -121,7 +123,7 @@ export default function ChatWidget() {
                   setIsMinimized(!isMinimized);
                 }}
                 className="hover:bg-white/20 rounded p-1 transition-colors"
-                aria-label={isMinimized ? "Agrandir" : "Réduire"}
+                aria-label={isMinimized ? t('common.expand') : t('common.minimize')}
               >
                 <Minus size={20} />
               </button>
@@ -132,7 +134,7 @@ export default function ChatWidget() {
                   setIsMinimized(false);
                 }}
                 className="hover:bg-white/20 rounded p-1 transition-colors"
-                aria-label="Fermer le chat"
+                aria-label={t('common.close_chat')}
               >
                 <X size={20} />
               </button>
@@ -145,9 +147,9 @@ export default function ChatWidget() {
               {messages.length === 0 && (
                 <div className="text-center text-gray-500 mt-4">
                   <MessageCircle size={40} className="mx-auto mb-3 text-gray-300" />
-                  <p className="text-sm font-medium">Assistant Data 3FPT</p>
+                  <p className="text-sm font-medium">{t('chat.subtitle')}</p>
                   <p className="text-xs mt-1 text-gray-400">
-                    Posez-moi une question sur les données
+                    {t('chat.intro')}
                   </p>
 
                   {/* Suggestions cliquables */}
@@ -188,7 +190,7 @@ export default function ChatWidget() {
                 <div className="flex justify-start">
                   <div className="bg-white border border-gray-200 rounded-lg px-4 py-2 flex items-center gap-2">
                     <Loader2 size={14} className="animate-spin text-[#1e3a5f]" />
-                    <span className="text-xs text-gray-400">Analyse en cours...</span>
+                    <span className="text-xs text-gray-400">{t('chat.loading')}</span>
                   </div>
                 </div>
               )}
@@ -207,7 +209,7 @@ export default function ChatWidget() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Posez votre question..."
+                  placeholder={t('chat.input_placeholder')}
                   disabled={loading}
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a5f] focus:border-transparent disabled:bg-gray-100 text-sm"
                 />
@@ -215,7 +217,7 @@ export default function ChatWidget() {
                   onClick={() => handleSend()}
                   disabled={!message.trim() || loading}
                   className="bg-[#1e3a5f] hover:bg-[#2d5a8f] text-white rounded-lg px-3 py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  aria-label="Envoyer"
+                  aria-label={t('common.send')}
                 >
                   <Send size={16} />
                 </button>

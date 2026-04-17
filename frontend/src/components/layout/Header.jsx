@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 
 /* Sélecteur de langue FR / EN — affiche les deux, surligne l'actif */
 function LangSwitcher() {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const isFr = i18n.language.startsWith('fr')
 
   const setLang = (lang) => {
@@ -37,7 +37,7 @@ function LangSwitcher() {
           color: isFr ? '#FFFFFF' : 'var(--text-muted)',
           borderRight: '1px solid var(--border)',
         }}
-        title="Passer en français"
+        title={t('common.switch_french')}
       >
         FR
       </button>
@@ -48,7 +48,7 @@ function LangSwitcher() {
           background: !isFr ? 'var(--primary)' : 'transparent',
           color: !isFr ? '#FFFFFF' : 'var(--text-muted)',
         }}
-        title="Switch to English"
+        title={t('common.switch_english')}
       >
         EN
       </button>
@@ -127,7 +127,7 @@ export function Header({ title, subtitle }) {
               {user?.full_name || user?.email}
             </div>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', lineHeight: 1 }}>
-              {user?.role === 'ADMIN' ? 'Administrateur' : 'Analyste'}
+              {user?.role === 'ADMIN' ? t('auth.admin_label') : t('auth.analyst_label')}
             </div>
           </div>
           <button

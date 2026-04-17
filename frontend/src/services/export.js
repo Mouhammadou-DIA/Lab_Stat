@@ -1,12 +1,13 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import * as XLSX from 'xlsx'
+import i18n from '../i18n'
 
 // ── Export Excel ──────────────────────────────────────────────────────
 export function exportToExcel(data, filename = 'export_3fpt') {
   const ws = XLSX.utils.json_to_sheet(data)
   const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, 'Données')
+  XLSX.utils.book_append_sheet(wb, ws, i18n.t('export.sheet_data'))
 
   const range = XLSX.utils.decode_range(ws['!ref'])
   for (let C = range.s.c; C <= range.e.c; C++) {
@@ -23,7 +24,7 @@ export function exportToExcel(data, filename = 'export_3fpt') {
 }
 
 // ── Export PDF (tableaux) ─────────────────────────────────────────────
-export function exportToPDF(columns, rows, title = 'Rapport 3FPT', filename = 'rapport_3fpt') {
+export function exportToPDF(columns, rows, title = i18n.t('export.default_report'), filename = 'rapport_3fpt') {
   const doc = new jsPDF({ orientation: 'landscape' })
 
   doc.setFillColor(12, 29, 58)
@@ -31,7 +32,7 @@ export function exportToPDF(columns, rows, title = 'Rapport 3FPT', filename = 'r
   doc.setTextColor(255, 255, 255)
   doc.setFontSize(14)
   doc.setFont('helvetica', 'bold')
-  doc.text('Plateforme Décisionnelle 3FPT — Sénégal', 14, 13)
+  doc.text(i18n.t('export.header_title'), 14, 13)
 
   doc.setTextColor(30, 41, 59)
   doc.setFontSize(11)
@@ -40,7 +41,8 @@ export function exportToPDF(columns, rows, title = 'Rapport 3FPT', filename = 'r
 
   doc.setFontSize(9)
   doc.setTextColor(100, 116, 139)
-  doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')}`, 14, 37)
+  const dateLocale = i18n.language?.startsWith('fr') ? 'fr-FR' : 'en-US'
+  doc.text(i18n.t('export.generated_on', { date: new Date().toLocaleDateString(dateLocale) }), 14, 37)
 
   autoTable(doc, {
     head:      [columns],
@@ -62,7 +64,7 @@ export function exportToPDF(columns, rows, title = 'Rapport 3FPT', filename = 'r
     doc.setFontSize(8)
     doc.setTextColor(148, 163, 184)
     doc.text(
-      `Page ${i} / ${pageCount} — 3FPT Sénégal`,
+      i18n.t('export.page_footer', { current: i, total: pageCount }),
       doc.internal.pageSize.width / 2,
       doc.internal.pageSize.height - 8,
       { align: 'center' }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { UserPlus, CheckCircle, XCircle, Users, Shield, RefreshCw, AlertTriangle, Info, BarChart2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
@@ -11,6 +12,7 @@ function Skeleton({ w = '100%', h = 20 }) {
 }
 
 export default function AdminPanel() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { user: me } = useAuth()
 
@@ -26,12 +28,12 @@ export default function AdminPanel() {
     setError(null); setSuccess(null); setCreating(true)
     try {
       await api.post('/auth/users/', form)
-      setSuccess(`Utilisateur ${form.first_name} ${form.last_name} créé avec succès`)
+      setSuccess(t('admin.create_success', { first: form.first_name, last: form.last_name }))
       setForm({ email: '', first_name: '', last_name: '', password: '', role: 'ANALYSTE' })
       queryClient.invalidateQueries(['users'])
     } catch (err) {
       const d = err.response?.data
-      setError(typeof d === 'string' ? d : d?.detail || JSON.stringify(d) || 'Erreur lors de la création')
+      setError(typeof d === 'string' ? d : d?.detail || JSON.stringify(d) || t('admin.create_error'))
     } finally {
       setCreating(false)
     }
@@ -47,13 +49,13 @@ export default function AdminPanel() {
       {/* En-tête */}
       <div style={{ background: 'linear-gradient(135deg,#ffffff 0%,#f8fafc 100%)', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(15,23,42,0.06)', borderRadius: 12, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#0f172a' }}>Administration</div>
-          <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>Gestion des comptes utilisateurs de la plateforme</div>
+          <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 22, color: '#0f172a' }}>{t('admin.title')}</div>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>{t('admin.subtitle')}</div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <span className="badge badge-warn" style={{ fontSize: 12, padding: '5px 14px' }}>
             <Shield size={12} style={{ display: 'inline', marginRight: 4 }} />
-            Administrateur
+            {t('admin.admin_badge')}
           </span>
           <button onClick={() => refetch()} className="btn-secondary" style={{ padding: '7px 12px' }}>
             <RefreshCw size={14} />
@@ -64,19 +66,19 @@ export default function AdminPanel() {
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
         <div className="kpi-card c-orange">
-          <div className="kpi-label">Total utilisateurs</div>
+          <div className="kpi-label">{t('admin.total_users')}</div>
           <div className="kpi-value">{isLoading ? '…' : usersList.length}</div>
-          <div className="kpi-sub">comptes actifs</div>
+          <div className="kpi-sub">{t('admin.active_accounts')}</div>
         </div>
         <div className="kpi-card c-red">
-          <div className="kpi-label">Administrateurs</div>
+          <div className="kpi-label">{t('admin.administrators')}</div>
           <div className="kpi-value">{isLoading ? '…' : admins.length}</div>
-          <div className="kpi-sub">accès complet</div>
+          <div className="kpi-sub">{t('admin.full_access')}</div>
         </div>
         <div className="kpi-card c-teal">
-          <div className="kpi-label">Analystes</div>
+          <div className="kpi-label">{t('admin.analysts')}</div>
           <div className="kpi-value">{isLoading ? '…' : analystes.length}</div>
-          <div className="kpi-sub">accès lecture</div>
+          <div className="kpi-sub">{t('admin.read_access')}</div>
         </div>
       </div>
 
@@ -85,7 +87,7 @@ export default function AdminPanel() {
         {/* Formulaire création */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title"><UserPlus size={14} />Créer un utilisateur</div>
+            <div className="card-title"><UserPlus size={14} />{t('admin.create_user')}</div>
           </div>
           <div className="card-body">
             {error   && <div className="alert-box" style={{ marginBottom: 14 }}><AlertTriangle size={16} style={{ flexShrink: 0 }} />{error}</div>}
@@ -96,34 +98,34 @@ export default function AdminPanel() {
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Prénom *</label>
-                  <input className="input" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} required placeholder="Prénom" />
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('common.first_name')} *</label>
+                  <input className="input" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} required placeholder={t('common.first_name')} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Nom *</label>
-                  <input className="input" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} required placeholder="Nom de famille" />
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('common.last_name')} *</label>
+                  <input className="input" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} required placeholder={t('common.last_name')} />
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Email *</label>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('auth.email')} *</label>
                 <input type="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required placeholder="prenom.nom@3fpt.sn" />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Mot de passe *</label>
-                <input type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required placeholder="Minimum 8 caractères" minLength={8} />
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('auth.password')} *</label>
+                <input type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required placeholder={t('auth.min_password')} minLength={8} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Rôle *</label>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('common.role')} *</label>
                 <select className="custom-select" style={{ width: '100%', padding: '9px 12px' }} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-                  <option value="ANALYSTE">Analyste — Accès lecture</option>
-                  <option value="ADMIN">Administrateur — Accès complet</option>
+                  <option value="ANALYSTE">{t('auth.analyst_label')} — {t('admin.read_access')}</option>
+                  <option value="ADMIN">{t('auth.admin_label')} — {t('admin.full_access')}</option>
                 </select>
               </div>
 
               <div style={{ background: '#f8fafc', borderRadius: 8, padding: '10px 12px', fontSize: 11, color: '#64748b', lineHeight: 1.5, border: '1px solid #e2e8f0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 {form.role === 'ADMIN'
-                  ? <><AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2, color: '#d97706' }} /><span>L&apos;administrateur aura accès à toutes les fonctionnalités, y compris la gestion des utilisateurs.</span></>
-                  : <><Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#1e3a8a' }} /><span>L&apos;analyste peut consulter toutes les données et visualisations, sans accès à l&apos;administration.</span></>
+                  ? <><AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2, color: '#d97706' }} /><span>{t('admin.admin_help')}</span></>
+                  : <><Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#1e3a8a' }} /><span>{t('admin.analyst_help')}</span></>
                 }
               </div>
 
@@ -134,9 +136,9 @@ export default function AdminPanel() {
                       <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                     </svg>
-                    Création…
+                    {t('admin.creating')}
                   </span>
-                ) : <><UserPlus size={14} /> Créer le compte</>}
+                ) : <><UserPlus size={14} /> {t('admin.create_account')}</>}
               </button>
             </form>
           </div>
@@ -145,18 +147,18 @@ export default function AdminPanel() {
         {/* Liste utilisateurs */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title"><Users size={14} />Utilisateurs ({usersList.length})</div>
+            <div className="card-title"><Users size={14} />{t('admin.users_list', { count: usersList.length })}</div>
           </div>
           {isLoading ? (
             <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={50} />)}</div>
           ) : usersList.length === 0 ? (
-            <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: '#64748b' }}>Aucun utilisateur trouvé</div>
+            <div style={{ padding: 32, textAlign: 'center', fontSize: 13, color: '#64748b' }}>{t('admin.no_user_found')}</div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ background: '#f8fafc' }}>
-                    {['Utilisateur', 'Email', 'Rôle', 'Statut'].map(h => (
+                    {[t('common.user'), t('auth.email'), t('common.role'), t('common.status')].map(h => (
                       <th key={h} style={{ padding: '9px 16px', textAlign: 'left', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>{h}</th>
                     ))}
                   </tr>
@@ -175,7 +177,7 @@ export default function AdminPanel() {
                           <div>
                             <div style={{ fontSize: 13, fontWeight: 600, color: u.id === me?.id ? '#1e3a8a' : '#0f172a' }}>
                               {u.first_name} {u.last_name}
-                              {u.id === me?.id && <span style={{ fontSize: 10, color: '#64748b', marginLeft: 6 }}>(vous)</span>}
+                              {u.id === me?.id && <span style={{ fontSize: 10, color: '#64748b', marginLeft: 6 }}>{t('admin.me')}</span>}
                             </div>
                           </div>
                         </div>
@@ -184,14 +186,14 @@ export default function AdminPanel() {
                       <td style={{ padding: '12px 16px' }}>
                         <span className={`badge ${u.role === 'ADMIN' ? 'badge-alert' : 'badge-teal'}`}>
                           {u.role === 'ADMIN'
-                            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Shield size={12} /> Admin</span>
-                            : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><BarChart2 size={12} /> Analyste</span>}
+                            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Shield size={12} /> {t('auth.admin_label')}</span>
+                            : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><BarChart2 size={12} /> {t('auth.analyst_label')}</span>}
                         </span>
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         {u.is_active
-                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4ecb8d' }}><CheckCircle size={13} />Actif</span>
-                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#e05c5c' }}><XCircle size={13} />Inactif</span>
+                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4ecb8d' }}><CheckCircle size={13} />{t('common.active')}</span>
+                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#e05c5c' }}><XCircle size={13} />{t('common.inactive')}</span>
                         }
                       </td>
                     </tr>

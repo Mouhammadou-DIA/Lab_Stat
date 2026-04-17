@@ -47,7 +47,7 @@ function Tooltip({ text, children }) {
 }
 
 // ── Export Menu ───────────────────────────────────────────────────────────────
-function ExportMenu({ onExcel, onPDF, style = {} }) {
+function ExportMenu({ onExcel, onPDF, style = {}, labels }) {
   const [open, setOpen]           = useState(false)
   const [busy, setBusy]           = useState(false)
   const [busyLabel, setBusyLabel] = useState('')
@@ -76,14 +76,14 @@ function ExportMenu({ onExcel, onPDF, style = {} }) {
         onMouseEnter={e => { if (!busy) { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan } }}
         onMouseLeave={e => { if (!open && !busy) { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted } }}
       >
-        <Download size={13} /> {busy ? busyLabel : 'Exporter'}
+        <Download size={13} /> {busy ? busyLabel : labels.export}
       </button>
       {open && !busy && (
         <>
           <div style={{ position: 'fixed', inset: 0, zIndex: 9998 }} onClick={() => setOpen(false)} />
           <div style={{ position: 'fixed', top: menuPos.top, right: menuPos.right, background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 30px rgba(15,23,42,0.15)', zIndex: 9999, minWidth: 170, overflow: 'hidden' }}>
             {onExcel && (
-              <button onClick={() => run(onExcel, 'Excel…')}
+              <button onClick={() => run(onExcel, labels.excelBusy)}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
@@ -91,7 +91,7 @@ function ExportMenu({ onExcel, onPDF, style = {} }) {
               </button>
             )}
             {onPDF && (
-              <button onClick={() => run(onPDF, 'PDF…')}
+              <button onClick={() => run(onPDF, labels.pdfBusy)}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', fontSize: 12, cursor: 'pointer', border: 'none', background: 'transparent', color: C.text, transition: 'background 0.12s', textAlign: 'left' }}
                 onMouseEnter={e => { e.currentTarget.style.background = C.slab }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
@@ -132,7 +132,7 @@ function KpiCard({ label, value, sub, color, badge, badgeColor, loading, tooltip
 }
 
 // ── Carte Leaflet ─────────────────────────────────────────────────────────────
-function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, containerRef }) {
+function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, containerRef, labels }) {
   const mapRef   = useRef(null)
   const mapObj   = useRef(null)
   const layerRef = useRef(null)
@@ -198,9 +198,9 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
         lyr.bindTooltip(`
           <div style="font-family:Plus Jakarta Sans,sans-serif;background:#fff;border:1px solid #DDD5C8;border-radius:10px;padding:10px 14px;min-width:160px;box-shadow:0 4px 20px rgba(24,14,5,0.12)">
             <div style="font-weight:700;font-size:13px;color:#180E05;margin-bottom:6px">${escHtml(nom)}</div>
-            <div style="font-size:10px;color:#8A7668;text-transform:uppercase;letter-spacing:.05em">Taux NEET</div>
+            <div style="font-size:10px;color:#8A7668;text-transform:uppercase;letter-spacing:.05em">${escHtml(labels.neetLabel)}</div>
             <div style="font-size:20px;font-weight:700;color:${escHtml(nc)};margin-top:2px">${escHtml(pct)}</div>
-            <div style="font-size:10px;color:#A89A8C;margin-top:4px">${escHtml(String(feature.properties.nb_communes || '—'))} communes</div>
+            <div style="font-size:10px;color:#A89A8C;margin-top:4px">${escHtml(String(feature.properties.nb_communes || '—'))} ${escHtml(labels.communes)}</div>
           </div>
         `, { sticky: true, className: 'leaflet-custom-tooltip', opacity: 1 })
         lyr.on('click', () => onSelectRegion(nom))
@@ -239,7 +239,8 @@ function SenegalMap({ marcheParRegion, selectedRegion, onSelectRegion, container
 // ── Composant principal ───────────────────────────────────────────────────────
 export default function Home() {
   const navigate = useNavigate()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const numberLocale = i18n.language.startsWith('fr') ? 'fr-FR' : 'en-US'
 
   const [kpis,         setKpis]       = useState(null)
   const [marcheNat,    setMarcheNat]  = useState(null)
@@ -303,30 +304,30 @@ export default function Home() {
         const nom  = r['commune__departement__region__nom'] || r.region || '—'
         const neet = r.neet_moyen
         const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
-        const label = nPct == null ? '—' : nPct > 60 ? 'Critique' : nPct > 40 ? 'Élevé' : nPct > 20 ? 'Modéré' : 'Faible'
+        const label = nPct == null ? '—' : nPct > 60 ? t('common.critical') : nPct > 40 ? t('common.high') : nPct > 20 ? t('common.moderate') : t('common.low')
         return {
-          'Rang':             `#${i + 1}`,
-          'Région':           nom,
-          'Taux NEET (%)':    nPct != null ? parseFloat(nPct.toFixed(1)) : '—',
-          'Nb Communes':      r.nb_communes || '—',
-          'Niveau de risque': label,
+          [t('home.col_rang')]:       `#${i + 1}`,
+          [t('home.col_region')]:     nom,
+          [`${t('home.col_neet')} (%)`]: nPct != null ? parseFloat(nPct.toFixed(1)) : '—',
+          [t('home.col_communes')]:   r.nb_communes || '—',
+          [t('home.col_risk')]:       label,
         }
       })
     exportToExcel(rows, 'classement_neet_regions')
   }
 
   const handlePDFNEET = () => {
-    const columns = ['Rang', 'Région', 'Taux NEET (%)', 'Nb Communes', 'Niveau de risque']
+    const columns = [t('home.col_rang'), t('home.col_region'), `${t('home.col_neet')} (%)`, t('home.col_communes'), t('home.col_risk')]
     const rows = [...marcheParRegion]
       .sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0))
       .map((r, i) => {
         const nom  = r['commune__departement__region__nom'] || r.region || '—'
         const neet = r.neet_moyen
         const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
-        const label = nPct == null ? '—' : nPct > 60 ? 'Critique' : nPct > 40 ? 'Élevé' : nPct > 20 ? 'Modéré' : 'Faible'
+        const label = nPct == null ? '—' : nPct > 60 ? t('common.critical') : nPct > 40 ? t('common.high') : nPct > 20 ? t('common.moderate') : t('common.low')
         return [`#${i + 1}`, nom, nPct != null ? `${nPct.toFixed(1)}%` : '—', r.nb_communes || '—', label]
       })
-    exportToPDF(columns, rows, 'Classement NEET par Région — Sénégal', 'classement_neet_regions')
+    exportToPDF(columns, rows, t('home.ranking_title'), 'classement_neet_regions')
   }
 
 
@@ -359,19 +360,19 @@ export default function Home() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14 }} className="fade-in-stagger">
         <KpiCard
           label={t('kpi.demandes')} color="c-orange"
-          value={kpis?.total_demandes?.toLocaleString('de-DE')}
+          value={kpis?.total_demandes?.toLocaleString(numberLocale)}
           sub={t('kpi.sub_demandes')} loading={loading}
           tooltip={t('kpi.demandes_tooltip')}
         />
         <KpiCard
           label={t('kpi.offres')} color="c-teal"
-          value={kpis?.total_offres?.toLocaleString('de-DE')}
+          value={kpis?.total_offres?.toLocaleString(numberLocale)}
           sub={t('kpi.sub_offres')} loading={loading}
           tooltip={t('kpi.offres_tooltip')}
         />
         <KpiCard
           label={t('kpi.etablissements')} color="c-purple"
-          value={kpis?.total_etablissements?.toLocaleString('de-DE')}
+          value={kpis?.total_etablissements?.toLocaleString(numberLocale)}
           sub={t('kpi.sub_etablissements')} loading={loading}
           tooltip={t('kpi.etab_tooltip')}
         />
@@ -379,13 +380,13 @@ export default function Home() {
           label={t('kpi.taux_neet_moyen')} color="c-red"
           value={kpis?.taux_neet_moyen != null ? `${(kpis.taux_neet_moyen * 100).toFixed(1)}%` : '—'}
           sub={t('kpi.sub_neet')} loading={loading}
-          badge={kpis?.taux_neet_moyen > 0.60 ? t('kpi.zone_critique') : kpis?.taux_neet_moyen > 0.40 ? 'Élevé' : t('common.moderate')}
+          badge={kpis?.taux_neet_moyen > 0.60 ? t('kpi.zone_critique') : kpis?.taux_neet_moyen > 0.40 ? t('common.high') : t('common.moderate')}
           badgeColor={kpis?.taux_neet_moyen > 0.60 ? '#D42B48' : kpis?.taux_neet_moyen > 0.40 ? '#C04A12' : '#0D7490'}
           tooltip={t('kpi.neet_tooltip')}
         />
         <KpiCard
           label={t('kpi.communes_couvertes')} color="c-green"
-          value={kpis?.communes_avec_offre?.toLocaleString('de-DE')}
+          value={kpis?.communes_avec_offre?.toLocaleString(numberLocale)}
           sub={`${t('kpi.sub_communes')} ${kpis?.total_communes || 558}`} loading={loading}
           tooltip={t('kpi.communes_tooltip')}
         />
@@ -424,6 +425,7 @@ export default function Home() {
               selectedRegion={selected}
               onSelectRegion={handleSelectRegion}
               containerRef={mapContainerRef}
+              labels={{ neetLabel: t('home.neet_label'), communes: t('common.communes') }}
             />
           )}
         </div>
@@ -450,8 +452,8 @@ export default function Home() {
                         onMouseLeave={e => { e.currentTarget.style.borderColor = C.border }}
                       >
                         <div style={{ fontSize: 12, fontWeight: 600, color: C.heading, marginBottom: 3 }}>{nom}</div>
-                        <div style={{ fontSize: 11, color: nc }}>NEET {nPct != null ? `${nPct.toFixed(1)}%` : '—'}</div>
-                        <div style={{ fontSize: 10, color: C.muted }}>{r.nb_communes || ''} communes</div>
+                        <div style={{ fontSize: 11, color: nc }}>{t('home.neet_short')} {nPct != null ? `${nPct.toFixed(1)}%` : '—'}</div>
+                        <div style={{ fontSize: 10, color: C.muted }}>{r.nb_communes || ''} {t('common.communes')}</div>
                       </div>
                     )
                   })
@@ -466,7 +468,7 @@ export default function Home() {
             <div className="card">
               <div className="card-header">
                 <div className="card-title"><span className="dot d-red" />{t('home.marche_title')}</div>
-                <Tooltip text="Indicateurs agrégés du marché du travail pour cette région">
+                <Tooltip text={t('home.region_market_info')}>
                   <span style={{ fontSize: 11, color: C.muted, cursor: 'help', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Info size={12} /> {selected}
                   </span>
@@ -478,12 +480,12 @@ export default function Home() {
                     {neetPctRegion != null && (
                       <div style={{ marginBottom: 16 }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8 }}>
-                          <Tooltip text="Part des jeunes de 15 à 34 ans n'étant ni en emploi, ni en éducation, ni en formation">
+                          <Tooltip text={t('home.neet_definition')}>
                             <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 40, color: neetColor(neetPctRegion), cursor: 'help' }}>
                               {neetPctRegion.toFixed(1)}%
                             </div>
                           </Tooltip>
-                          <div style={{ fontSize: 12, color: C.muted }}>Taux NEET</div>
+                          <div style={{ fontSize: 12, color: C.muted }}>{t('home.neet_label')}</div>
                         </div>
                         <div style={{ height: 8, background: C.track, borderRadius: 4, overflow: 'hidden', marginBottom: 8 }}>
                           <div style={{ height: '100%', width: `${Math.min(neetPctRegion * 2, 100)}%`, background: neetColor(neetPctRegion), borderRadius: 4, transition: 'width 0.6s' }} />
@@ -501,7 +503,7 @@ export default function Home() {
                         <div className="bar-track">
                           <div className="bar-fill" style={{ width: `${Math.round((d.count || 0) / (regionData.demandes.par_domaine[0]?.count || 1) * 100)}%`, background: C.violet }} />
                         </div>
-                        <div className="bar-num">{(d.count || 0).toLocaleString('de-DE')}</div>
+                        <div className="bar-num">{(d.count || 0).toLocaleString(numberLocale)}</div>
                       </div>
                     ))}
                   </>
@@ -513,7 +515,7 @@ export default function Home() {
             <div className="card">
               <div className="card-header">
                 <div className="card-title"><span className="dot d-green" />{t('home.adequation_title')}</div>
-                <Tooltip text="Rapport entre le nombre d'offres de formation disponibles et la demande exprimée">
+                <Tooltip text={t('home.adequation_info')}>
                   <Info size={12} style={{ color: C.muted, cursor: 'help' }} />
                 </Tooltip>
               </div>
@@ -524,24 +526,24 @@ export default function Home() {
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: C.violet }}>
                         {regionData.demandes?.total?.toLocaleString('de-DE') || '—'}
                       </div>
-                      <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Demandes</div>
+                      <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('home.nb_demandes')}</div>
                     </div>
                     <div style={{ textAlign: 'center', padding: 14, background: C.slab, borderRadius: 10, border: `1px solid ${C.border}` }}>
                       <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 28, color: C.cyan }}>
                         {regionData.offres?.total?.toLocaleString('de-DE') || '—'}
                       </div>
-                      <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Offres</div>
+                      <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('home.nb_offres')}</div>
                     </div>
                   </div>
                 ) : (
-                  <div style={{ fontSize: 12, color: C.muted, textAlign: 'center', padding: 16 }}>Chargement…</div>
+                  <div style={{ fontSize: 12, color: C.muted, textAlign: 'center', padding: 16 }}>{t('home.loading_region')}</div>
                 )}
               </div>
             </div>
 
             <button className="btn-primary" onClick={() => navigate(`/territoire?region=${encodeURIComponent(selected)}`)}
               style={{ width: '100%', justifyContent: 'center', display: 'flex', alignItems: 'center', gap: 8 }}>
-              Analyse complète de {selected} <ChevronRight size={18} />
+              {t('home.full_analysis_of', { name: selected })} <ChevronRight size={18} />
             </button>
           </div>
         )}
@@ -554,13 +556,21 @@ export default function Home() {
             <div className="card-title">
               <span className="dot d-red" />
               {t('home.ranking_title')}
-              <Tooltip text="Régions classées par taux NEET décroissant. Ce classement guide l'allocation des ressources de formation.">
+              <Tooltip text={t('home.ranking_info')}>
                 <Info size={12} style={{ color: C.cyan, marginLeft: 4, cursor: 'help' }} />
               </Tooltip>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 11, color: C.muted }}>{t('home.ranking_sub')}</span>
-              <ExportMenu onExcel={handleExcelNEET} onPDF={handlePDFNEET} />
+              <ExportMenu
+                onExcel={handleExcelNEET}
+                onPDF={handlePDFNEET}
+                labels={{
+                  export: t('common.export'),
+                  excelBusy: t('common.excel_busy'),
+                  pdfBusy: t('common.pdf_busy'),
+                }}
+              />
             </div>
           </div>
           <div style={{ overflowX: 'auto' }}>
@@ -578,7 +588,7 @@ export default function Home() {
                   const neet = r.neet_moyen
                   const nPct = neet != null ? (neet > 1 ? neet : neet * 100) : null
                   const nc   = neetColor(nPct)
-                  const label = nPct == null ? '—' : nPct > 60 ? t('common.critical') : nPct > 40 ? 'Élevé' : nPct > 20 ? t('common.moderate') : t('common.low')
+                  const label = nPct == null ? '—' : nPct > 60 ? t('common.critical') : nPct > 40 ? t('common.high') : nPct > 20 ? t('common.moderate') : t('common.low')
                   return (
                     <tr key={i}
                       style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s', background: selected === nom ? 'rgba(12, 29, 58, 0.06)' : 'transparent' }}

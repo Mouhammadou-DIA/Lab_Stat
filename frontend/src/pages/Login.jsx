@@ -4,19 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { Eye, EyeOff, MapPinned, BarChart2, Target, AlertCircle, ArrowRight } from 'lucide-react'
 
-const features = [
-  { Icon: MapPinned, label: 'Analyse territoriale', desc: 'Vue nationale, régionale et départementale en temps réel' },
-  { Icon: BarChart2, label: 'Adéquation formation-emploi', desc: 'Identifier les gaps et tensions par filière et territoire' },
-  { Icon: Target,    label: 'Indicateurs NEET', desc: 'Cibler et prioriser les zones d\'intervention' },
-]
-
-const STATS = [
-  { value: '100 478', label: 'Demandes' },
-  { value: '14',      label: 'Régions' },
-  { value: '46',      label: 'Départements' },
-  { value: '558',     label: 'Communes' },
-]
-
 export default function Login() {
   const { t, i18n } = useTranslation()
   const { login, loading } = useAuth()
@@ -37,7 +24,7 @@ export default function Login() {
       await login(email, password)
       navigate(from, { replace: true })
     } catch {
-      setError('Identifiants incorrects. Vérifiez votre email et mot de passe.')
+      setError(t('auth.login_error'))
     }
   }
 
@@ -46,6 +33,17 @@ export default function Login() {
     localStorage.setItem('lang', lang)
   }
   const isFr = i18n.language.startsWith('fr')
+  const features = [
+    { Icon: MapPinned, label: t('login.feature_territorial_title'), desc: t('login.feature_territorial_desc') },
+    { Icon: BarChart2, label: t('login.feature_matching_title'), desc: t('login.feature_matching_desc') },
+    { Icon: Target,    label: t('login.feature_neet_title'), desc: t('login.feature_neet_desc') },
+  ]
+  const STATS = [
+    { value: '100 478', label: t('kpi.demandes') },
+    { value: '14',      label: t('territoire.sidebar_regions') },
+    { value: '46',      label: t('territoire.sidebar_depts') },
+    { value: '558',     label: t('territoire.sidebar_communes') },
+  ]
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
@@ -96,7 +94,7 @@ export default function Login() {
             <div>
               <div style={{ fontSize: 16, fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.01em' }}>3FPT</div>
               <div style={{ fontSize: 10, color: '#FCA171', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                Sénégal
+                {t('sidebar.country')}
               </div>
             </div>
           </div>
@@ -116,7 +114,7 @@ export default function Login() {
             textTransform: 'uppercase',
             marginBottom: 20,
           }}>
-            Plateforme Décisionnelle
+            {t('login.hero_badge')}
           </div>
 
           <div style={{
@@ -127,12 +125,12 @@ export default function Login() {
             marginBottom: 20,
             letterSpacing: '-0.02em',
           }}>
-            Données pour<br />
-            <span style={{ color: '#FCA171' }}>mieux décider</span>
+            {t('login.hero_title_line1')}<br />
+            <span style={{ color: '#FCA171' }}>{t('login.hero_title_line2')}</span>
           </div>
 
           <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', lineHeight: 1.75, maxWidth: 360, marginBottom: 36 }}>
-            La plateforme de référence pour l'analyse de l'emploi et de la formation professionnelle au Sénégal.
+            {t('login.hero_subtitle')}
           </p>
 
           {/* Features */}
@@ -173,7 +171,7 @@ export default function Login() {
         </div>
 
         <p style={{ position: 'relative', zIndex: 1, fontSize: 10, color: 'rgba(255,255,255,0.28)', fontWeight: 500 }}>
-          © {new Date().getFullYear()} 3FPT — Usage interne strictement réservé
+          {t('auth.internal_notice', { year: new Date().getFullYear() })}
         </p>
       </div>
 
@@ -239,10 +237,10 @@ export default function Login() {
               lineHeight: 1.15,
               marginBottom: 8,
             }}>
-              Connexion
+              {t('auth.sign_in_title')}
             </div>
             <p style={{ fontSize: 13.5, color: '#8A7668', lineHeight: 1.6 }}>
-              Accès réservé aux agents et analystes autorisés.
+              {t('auth.reserved_access')}
             </p>
           </div>
 
@@ -263,7 +261,7 @@ export default function Login() {
                   color: '#3A2E24', marginBottom: 7,
                   textTransform: 'uppercase', letterSpacing: '0.07em',
                 }}>
-                  Adresse email
+                  {t('auth.email')}
                 </label>
                 <input
                   type="email"
@@ -283,7 +281,7 @@ export default function Login() {
                   color: '#3A2E24', marginBottom: 7,
                   textTransform: 'uppercase', letterSpacing: '0.07em',
                 }}>
-                  Mot de passe
+                  {t('auth.password')}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -353,11 +351,11 @@ export default function Login() {
                       <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                     </svg>
-                    Connexion en cours…
+                    {t('auth.connecting')}
                   </>
                 ) : (
                   <>
-                    Se connecter
+                    {t('auth.login')}
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -376,7 +374,7 @@ export default function Login() {
             color: '#8A7668',
             lineHeight: 1.6,
           }}>
-            🔒 Cette plateforme contient des données sensibles sur l'emploi et la formation. Tout accès non autorisé est interdit et tracé.
+            {'\uD83D\uDD12'} {t('auth.security_notice')}
           </div>
         </div>
       </div>
