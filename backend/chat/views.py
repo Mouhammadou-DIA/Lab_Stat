@@ -86,6 +86,42 @@ RÈGLES :
 7. Maximum 15 lignes sauf demande de détail.
 """
 
+LANGUAGE_RULES_PROMPT = """
+LANGUE :
+- Réponds dans la même langue que la question de l'utilisateur.
+- Si la question est en français, réponds en français.
+- If the question is in English, answer in English.
+"""
+
+FALLBACK_MESSAGES = {
+    "fr": {
+        "missing_message": "Le champ 'message' est requis",
+        "too_long": "Message trop long (500 caractères max)",
+        "rapport_not_found": "Je n'ai pas trouvé d'information pertinente dans le rapport sur ce sujet. Essayez de reformuler votre question.",
+        "not_understood": "Je n'ai pas compris votre question. Pouvez-vous la reformuler ?",
+        "direct_default": "Je suis l'assistant data 3FPT. Je peux vous renseigner sur la formation professionnelle, le marché du travail, les taux NEET, et les offres/demandes de formation au Sénégal. Que souhaitez-vous savoir ?",
+        "tool_not_identified": "Je n'ai pas pu identifier les données à consulter. Pouvez-vous reformuler ?",
+        "no_data_template": "Aucune information disponible{lieu_info}{domaine_info}. Essayez avec une autre région ou un autre critère.",
+        "rate_limit": "Trop de requêtes. Réessayez dans quelques secondes.",
+        "generic_error": "Une erreur est survenue. Veuillez reformuler votre question ou réessayer.",
+        "comparison_no_data": "Aucune donnée disponible pour la comparaison régionale.",
+        "comparison_error": "Une erreur est survenue lors de la comparaison. Veuillez réessayer.",
+    },
+    "en": {
+        "missing_message": "The 'message' field is required",
+        "too_long": "Message too long (max 500 characters)",
+        "rapport_not_found": "I could not find relevant information in the report on this topic. Please try rephrasing your question.",
+        "not_understood": "I couldn't understand your question. Could you please rephrase it?",
+        "direct_default": "I am the 3FPT data assistant. I can help you with vocational training, labour market indicators, NEET rates, and training supply/demand in Senegal. What would you like to know?",
+        "tool_not_identified": "I couldn't identify which data to query. Could you rephrase your question?",
+        "no_data_template": "No information available{lieu_info}{domaine_info}. Try another region or criterion.",
+        "rate_limit": "Too many requests. Please try again in a few seconds.",
+        "generic_error": "An error occurred. Please rephrase your question or try again.",
+        "comparison_no_data": "No data available for regional comparison.",
+        "comparison_error": "An error occurred during comparison. Please try again.",
+    },
+}
+
 
 # ═══════════════════════════════════════════════════════════════════════
 # UTILITAIRES
@@ -101,6 +137,47 @@ def fix_region_name(name):
         return name
     normalized = normalize_text(name.strip())
     return REGIONS_MAP.get(normalized, name)
+
+
+def detect_language(text):
+    txt = normalize_text(text or "")
+    en_markers = [
+        "what", "which", "how", "where", "when", "why", "show", "give",
+        "compare", "summary", "report", "employment", "training", "rate",
+        "in ", " for ", " of ", " and ", "the ",
+    ]
+    fr_markers = [
+        "quel", "quelle", "quels", "comment", "ou", "quand", "pourquoi",
+        "montre", "donne", "comparer", "resume", "rapport", "emploi",
+        "formation", "taux", " le ", " la ", " les ", " des ", " du ",
+    ]
+    en_score = sum(1 for w in en_markers if w in txt)
+    fr_score = sum(1 for w in fr_markers if w in txt)
+    return "en" if en_score > fr_score else "fr"
+
+
+def msg(lang, key):
+    return FALLBACK_MESSAGES.get(lang, FALLBACK_MESSAGES["fr"]).get(key, FALLBACK_MESSAGES["fr"][key])
+
+
+def response_prompt_for(lang):
+    base = RESPONSE_PROMPT
+    if lang == "en":
+        base = base.replace("Formule une RÉPONSE EN FRANÇAIS claire et naturelle.", "Write a clear and natural response in ENGLISH.")
+        base = base.replace("1. TEXTE FRANÇAIS NATUREL. JAMAIS de JSON.", "1. NATURAL ENGLISH TEXT. NEVER return JSON.")
+        base = base.replace("7. Parle comme un analyste présentant des résultats.", "7. Speak like an analyst presenting results.")
+        base = base.replace("9. Maximum 15 lignes sauf demande de détail.", "9. Maximum 15 lines unless details are requested.")
+    return base + LANGUAGE_RULES_PROMPT
+
+
+def rag_prompt_for(lang):
+    base = RAG_PROMPT
+    if lang == "en":
+        base = base.replace("1. Réponds en FRANÇAIS NATUREL, de manière claire et concise.", "1. Answer in NATURAL ENGLISH, clearly and concisely.")
+        base = base.replace('4. Cite le numéro de page quand c\'est pertinent (ex: "Selon le rapport (p.12), ...").', '4. Cite the page number when relevant (e.g., "According to the report (p.12), ...").')
+        base = base.replace("6. Parle comme un analyste qui a lu le rapport.", "6. Speak like an analyst who has read the report.")
+        base = base.replace("7. Maximum 15 lignes sauf demande de détail.", "7. Maximum 15 lines unless details are requested.")
+    return base + LANGUAGE_RULES_PROMPT
 
 
 def fix_params(params):
@@ -256,7 +333,7 @@ def detect_comparison(user_message):
 # RAG — Recherche dans le rapport
 # ═══════════════════════════════════════════════════════════════════════
 
-def handle_rapport_question(user_message):
+def handle_rapport_question(user_message, lang="fr"):
     """Répond à une question en utilisant le rapport indexé (RAG)"""
     try:
         from chat.rag import search_rapport, format_context
@@ -270,15 +347,15 @@ def handle_rapport_question(user_message):
     context = format_context(results)
 
     messages = [
-        {"role": "system", "content": RAG_PROMPT},
-        {"role": "user", "content": f"Question: {user_message}\n\nExtraits du rapport:\n{context}\n\nRéponds de manière claire et concise en français."}
+        {"role": "system", "content": rag_prompt_for(lang)},
+        {"role": "user", "content": f"Question: {user_message}\n\nExtraits du rapport:\n{context}\n\nRespond in the same language as the user question."}
     ]
 
     response = call_groq_api(messages, max_tokens=512)
     return response
 
 
-def handle_hybrid_question(user_message, api_data, tool_name):
+def handle_hybrid_question(user_message, api_data, tool_name, lang="fr"):
     """Répond en combinant données API et extraits du rapport"""
     try:
         from chat.rag import search_rapport, format_context
@@ -293,7 +370,7 @@ def handle_hybrid_question(user_message, api_data, tool_name):
     truncated_json = truncate_data(api_data)
 
     messages = [
-        {"role": "system", "content": RESPONSE_PROMPT + "\n\nTu disposes aussi d'extraits du rapport d'étude pour enrichir ta réponse. Cite la page si pertinent."},
+        {"role": "system", "content": response_prompt_for(lang) + "\n\nYou also have report excerpts to enrich the answer. Cite the page when relevant."},
         {"role": "user", "content": f"Question: {user_message}\n\nDonnées chiffrées via {tool_name}:\n{truncated_json}\n\nExtraits du rapport:\n{context}\n\nFormule une réponse complète en combinant les chiffres et le contexte du rapport."}
     ]
 
@@ -310,17 +387,18 @@ def handle_hybrid_question(user_message, api_data, tool_name):
 def chat_view(request):
     """Endpoint principal du chatbot"""
     user_message = request.data.get('message', '').strip()
+    lang = detect_language(user_message)
 
     if not user_message:
-        return Response({"error": "Le champ 'message' est requis"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": msg(lang, "missing_message")}, status=status.HTTP_400_BAD_REQUEST)
     if len(user_message) > 500:
-        return Response({"error": "Message trop long (500 caractères max)"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": msg(lang, "too_long")}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
         # ── Comparaison ? ────────────────────────────────────────────
         comparison_regions = detect_comparison(user_message)
         if comparison_regions:
-            return handle_comparison(user_message, comparison_regions)
+            return handle_comparison(user_message, comparison_regions, lang)
 
         # ── Classifier la question : rapport / data / both ──────────
         question_type = 'data'
@@ -334,16 +412,16 @@ def chat_view(request):
 
         # ── Question purement RAPPORT → RAG seul ────────────────────
         if question_type == 'rapport':
-            rapport_response = handle_rapport_question(user_message)
+            rapport_response = handle_rapport_question(user_message, lang)
             if rapport_response:
                 return Response({"response": rapport_response})
             # Fallback si RAG ne trouve rien
-            return Response({"response": "Je n'ai pas trouvé d'information pertinente dans le rapport sur ce sujet. Essayez de reformuler votre question."})
+            return Response({"response": msg(lang, "rapport_not_found")})
 
         # ── Étape 1 : identifier l'outil (questions data ou both) ────
         messages_step1 = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Question: {user_message}\n\nRéponds UNIQUEMENT avec un JSON."}
+            {"role": "user", "content": f"Question: {user_message}\n\nReturn ONLY JSON. Preserve proper Senegal region names (with accents)."}
         ]
 
         llm_response = call_groq_api(messages_step1, max_tokens=256)
@@ -356,25 +434,23 @@ def chat_view(request):
             else:
                 tool_call = json.loads(llm_response)
         except json.JSONDecodeError:
-            return Response({"response": "Je n'ai pas compris votre question. Pouvez-vous la reformuler ?"})
+            return Response({"response": msg(lang, "not_understood")})
 
         tool_name = tool_call.get('tool')
 
         if not tool_name:
             # Pas d'outil identifié → essayer le RAG
-            rapport_response = handle_rapport_question(user_message)
+            rapport_response = handle_rapport_question(user_message, lang)
             if rapport_response:
                 return Response({"response": rapport_response})
             direct = tool_call.get('direct_answer',
-                "Je suis l'assistant data 3FPT. Je peux vous renseigner sur la formation "
-                "professionnelle, le marché du travail, les taux NEET, et les offres/demandes "
-                "de formation au Sénégal. Que souhaitez-vous savoir ?")
+                msg(lang, "direct_default"))
             return Response({"response": direct})
 
         valid_tools = ['get_kpis', 'get_demandes', 'get_offres', 'get_marche',
                        'get_potentialites', 'get_recrutement', 'get_matching']
         if tool_name not in valid_tools:
-            return Response({"response": "Je n'ai pas pu identifier les données à consulter. Pouvez-vous reformuler ?"})
+            return Response({"response": msg(lang, "tool_not_identified")})
 
         params = fix_params(tool_call.get('params', {}))
 
@@ -383,34 +459,38 @@ def chat_view(request):
 
         if is_data_empty(data):
             # Essayer le RAG en fallback
-            rapport_response = handle_rapport_question(user_message)
+            rapport_response = handle_rapport_question(user_message, lang)
             if rapport_response:
                 return Response({"response": rapport_response})
             region = params.get('region', params.get('commune', params.get('departement', '')))
             domaine = params.get('domaine', '')
-            lieu_info = f" pour {region}" if region else ""
-            domaine_info = f" en {domaine}" if domaine else ""
-            return Response({"response": f"Aucune information disponible{lieu_info}{domaine_info}. Essayez avec une autre région ou un autre critère."})
+            if lang == "en":
+                lieu_info = f" for {region}" if region else ""
+                domaine_info = f" in {domaine}" if domaine else ""
+            else:
+                lieu_info = f" pour {region}" if region else ""
+                domaine_info = f" en {domaine}" if domaine else ""
+            return Response({"response": msg(lang, "no_data_template").format(lieu_info=lieu_info, domaine_info=domaine_info)})
 
         # ── Étape 3 : formuler la réponse ────────────────────────────
         # Si question hybride → combiner API + RAG
         if question_type == 'both':
-            hybrid_response = handle_hybrid_question(user_message, data, tool_name)
+            hybrid_response = handle_hybrid_question(user_message, data, tool_name, lang)
             if hybrid_response:
                 return Response({"response": hybrid_response})
 
         # Réponse data classique
         truncated_json = truncate_data(data)
         messages_step3 = [
-            {"role": "system", "content": RESPONSE_PROMPT},
-            {"role": "user", "content": f"Question: {user_message}\n\nDonnées:\n{truncated_json}\n\nFormule une réponse claire et concise en français."}
+            {"role": "system", "content": response_prompt_for(lang)},
+            {"role": "user", "content": f"Question: {user_message}\n\nDonnées:\n{truncated_json}\n\nRespond in the same language as the user question."}
         ]
         final_response = call_groq_api(messages_step3, max_tokens=512)
 
         if final_response.strip().startswith('{'):
             messages_retry = [
-                {"role": "system", "content": "Réponds en TEXTE FRANÇAIS uniquement. JAMAIS de JSON."},
-                {"role": "user", "content": f"Reformule en français naturel :\n{truncated_json}"}
+                {"role": "system", "content": "Return plain natural text only (no JSON), in the same language as the user's question."},
+                {"role": "user", "content": f"Rephrase naturally from these data:\n{truncated_json}"}
             ]
             final_response = call_groq_api(messages_retry, max_tokens=512)
 
@@ -419,15 +499,15 @@ def chat_view(request):
     except Exception as e:
         error_msg = str(e)
         if "Limite" in error_msg:
-            return Response({"response": "Trop de requêtes. Réessayez dans quelques secondes."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
-        return Response({"response": "Une erreur est survenue. Veuillez reformuler votre question ou réessayer."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"response": msg(lang, "rate_limit")}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        return Response({"response": msg(lang, "generic_error")}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 # ═══════════════════════════════════════════════════════════════════════
 # COMPARAISON MULTI-RÉGIONS
 # ═══════════════════════════════════════════════════════════════════════
 
-def handle_comparison(user_message, regions):
+def handle_comparison(user_message, regions, lang="fr"):
     try:
         msg_lower = user_message.lower()
         if any(w in msg_lower for w in ['neet', 'emploi', 'chômage', 'chomage', 'marche', 'marché']):
@@ -457,7 +537,7 @@ def handle_comparison(user_message, regions):
                             summary[key] = value
                 comparison_json = json.dumps(summary, ensure_ascii=False)
             else:
-                return Response({"response": "Aucune donnée disponible pour la comparaison régionale."})
+                return Response({"response": msg(lang, "comparison_no_data")})
         else:
             summaries = {}
             for region in regions:
@@ -478,11 +558,11 @@ def handle_comparison(user_message, regions):
             comparison_json = comparison_json[:MAX_DATA_CHARS] + '...'
 
         messages = [
-            {"role": "system", "content": RESPONSE_PROMPT},
-            {"role": "user", "content": f"Question: {user_message}\n\nDonnées:\n{comparison_json}\n\nCompare les résultats de manière claire. Classe du meilleur au pire si possible."}
+            {"role": "system", "content": response_prompt_for(lang)},
+            {"role": "user", "content": f"Question: {user_message}\n\nDonnées:\n{comparison_json}\n\nCompare results clearly and rank best to worst when possible. Use the user's language."}
         ]
         response = call_groq_api(messages, max_tokens=512)
         return Response({"response": response})
 
     except Exception:
-        return Response({"response": "Une erreur est survenue lors de la comparaison. Veuillez réessayer."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"response": msg(lang, "comparison_error")}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
