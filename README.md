@@ -180,6 +180,7 @@ python manage.py import_demandes      data/demandes_formation.xlsx
 python manage.py import_marche        data/marche_travail.xlsx
 python manage.py import_potentialites data/potentialites.xlsx
 python manage.py import_recrutement   data/besoin_recrutement.xlsx
+python manage.py import_ministere     data/base_ministere.xlsx
 ```
 
 ### Frontend

@@ -10,6 +10,7 @@ from offres.models        import OffreFormation, Etablissement
 from marche.models        import MarcheTravail
 from potentialites.models import Potentialite
 from recrutement.models   import BesoinRecrutement
+from ministere.models     import BesoinMinistere
 from localites.models     import Commune, Region, Departement
 from accounts.permissions import IsAnalyste
 
@@ -369,7 +370,7 @@ class RecrutementStatsView(APIView):
             {'region': r['region'], 'count': r['count'], 'total_postes': r['total_postes']}
             for r in qs.filter(region__isnull=False).exclude(region='')
                        .values('region')
-                       .annotate(count=Count('id'), total_postes=Sum('nbr_postes'))
+                       .annotate(count=Count('id'), total_postes=Sum('emplois_generes'))
                        .order_by('-total_postes')
         ]
 
@@ -416,6 +417,60 @@ class RecrutementStatsView(APIView):
             'par_filiere'       : par_filiere,
             'par_priorite'      : par_priorite,
             'par_contrat'       : par_contrat,
+        })
+
+
+class MinistereStatsView(APIView):
+    """GET /api/stats/ministere/"""
+    permission_classes = [IsAnalyste]
+
+    def get(self, request):
+        qs = BesoinMinistere.objects.all()
+
+        region = request.query_params.get('region')
+        branche_activite = request.query_params.get('branche_activite')
+        annee = request.query_params.get('annee')
+
+        if region:
+            qs = qs.filter(region__iexact=region)
+        if branche_activite:
+            qs = qs.filter(branche_activite__iexact=branche_activite)
+        if annee:
+            qs = qs.filter(annee=annee)
+
+        par_region = [
+            {'region': r['region'], 'count': r['count'], 'total_emplois': r['total_emplois']}
+            for r in qs.filter(region__isnull=False).exclude(region='')
+                       .values('region')
+                       .annotate(count=Count('id'), total_emplois=Sum('emplois_generes'))
+                       .order_by('-total_emplois')
+        ]
+
+        par_branche = [
+            {'branche_activite': r['branche_activite'], 'count': r['count'], 'total_emplois': r['total_emplois']}
+            for r in qs.filter(branche_activite__isnull=False).exclude(branche_activite='')
+                       .values('branche_activite')
+                       .annotate(count=Count('id'), total_emplois=Sum('emplois_generes'))
+                       .order_by('-total_emplois')[:15]
+        ]
+
+        par_annee = [
+            {'annee': r['annee'], 'total_emplois': r['total_emplois']}
+            for r in qs.values('annee')
+                       .annotate(total_emplois=Sum('emplois_generes'))
+                       .order_by('annee')
+        ]
+
+        agg = qs.aggregate(
+            total_emplois=Sum('emplois_generes'),
+        )
+
+        return Response({
+            'total': qs.count(),
+            'total_emplois': agg['total_emplois'] or 0,
+            'par_region': par_region,
+            'par_branche': par_branche,
+            'par_annee': par_annee,
         })
 
 

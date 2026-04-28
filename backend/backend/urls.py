@@ -29,6 +29,7 @@ from demandes.views import DemandeViewSet
 from marche.views import MarcheTravailViewSet
 from potentialites.views import PotentialiteViewSet
 from recrutement.views import BesoinRecrutementViewSet
+from ministere.views import BesoinMinistereViewSet
 
 # ── Swagger ──────────────────────────────────────────────────────────
 schema_view = get_schema_view(
@@ -56,6 +57,7 @@ router.register('demandes',       DemandeViewSet)
 router.register('marche',         MarcheTravailViewSet)
 router.register('potentialites',  PotentialiteViewSet)
 router.register('recrutement',    BesoinRecrutementViewSet)
+router.register('ministere',      BesoinMinistereViewSet)
 
 urlpatterns = [
     path('admin/', admin.site.urls),

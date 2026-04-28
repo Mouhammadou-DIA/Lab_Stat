@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'stats',
     'django_extensions',
     'recrutement',
+    'ministere',
     'chat',
 ]
 

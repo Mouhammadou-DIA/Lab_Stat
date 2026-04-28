@@ -88,6 +88,9 @@ export default function Matching() {
   const [besoins,    setBesoins]   = useState([])
   const [besStats,   setBesStats]  = useState(null)
   const [loadBes,    setLoadBes]   = useState(false)
+  const [mins,       setMins]      = useState([])
+  const [minStats,   setMinStats]  = useState(null)
+  const [loadMin,    setLoadMin]   = useState(false)
 
   useEffect(() => {
     api.get('/regions/?page_size=100').then(r => setRegions(r.data?.results || r.data || []))
@@ -115,6 +118,21 @@ export default function Matching() {
       })
       .catch(() => { setBesoins([]); setBesStats(null) })
       .finally(() => setLoadBes(false))
+  }, [region])
+
+  useEffect(() => {
+    setLoadMin(true)
+    const p = region ? `?region=${encodeURIComponent(region)}` : ''
+    Promise.all([
+      api.get(`/ministere/${p ? p + '&' : '?'}page_size=50`),
+      api.get(`/stats/ministere/${p}`),
+    ])
+      .then(([list, stats]) => {
+        setMins(list.data?.results || list.data || [])
+        setMinStats(stats.data)
+      })
+      .catch(() => { setMins([]); setMinStats(null) })
+      .finally(() => setLoadMin(false))
   }, [region])
 
   const gaps     = data?.gaps || []
@@ -186,6 +204,32 @@ export default function Matching() {
       b.priorite || '—',
     ])
     exportToPDF(columns, rows, 'Besoins en Recrutement — 3FPT', 'besoins_recrutement')
+  }
+
+  const handleExcelMinistere = () => {
+    const rows = mins.map(m => ({
+      [t('matching.min_col_branche')]: m.branche_activite || '—',
+      [t('matching.min_col_emplois')]: m.emplois_generes ?? '—',
+      [t('common.region')]: m.region || region || '—',
+      [t('common.annee')]: m.annee ?? '—',
+    }))
+    exportToExcel(rows, 'base_ministere')
+  }
+
+  const handlePDFMinistere = () => {
+    const columns = [
+      t('matching.min_col_branche'),
+      t('matching.min_col_emplois'),
+      t('common.region'),
+      t('common.annee'),
+    ]
+    const rows = mins.map(m => ([
+      m.branche_activite || '—',
+      m.emplois_generes?.toString() ?? '—',
+      m.region || region || '—',
+      m.annee?.toString() ?? '—',
+    ]))
+    exportToPDF(columns, rows, t('matching.ministere_title'), 'base_ministere')
   }
 
   return (
@@ -480,6 +524,114 @@ export default function Matching() {
                     </div>
                   )
                 })}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Base ministère */}
+      {(loadMin || mins.length > 0 || minStats) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+          {/* KPIs ministère */}
+          {(minStats || loadMin) && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
+              {[
+                { label: t('matching.min_total_label'),      value: minStats?.total,        color: '#0ea5e9', sub: t('matching.min_sub') },
+                { label: t('matching.min_total_emplois_label'), value: minStats?.total_emplois, color: M.primary, sub: t('matching.min_total_emplois_label') },
+                { label: t('matching.min_regions_label'), value: minStats?.par_region?.length ?? 0, color: '#059669', sub: t('matching.min_regions_label') },
+                { label: t('matching.min_branches_label'), value: minStats?.par_branche?.length ?? 0, color: M.cyan, sub: t('matching.min_branches_label') },
+              ].map((k, i) => (
+                <div key={i} className="kpi-card" style={{ borderTop: `3px solid ${k.color}` }}>
+                  <div className="kpi-label">{k.label}</div>
+                  {loadMin ? <Skeleton h={28} w="50%" /> : (
+                    <div className="kpi-value" style={{ color: k.color }}>
+                      {typeof k.value === 'number' ? k.value.toLocaleString(numberLocale) : (k.value ?? '—')}
+                    </div>
+                  )}
+                  <div className="kpi-sub">{k.sub}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="card">
+            <div className="card-header">
+              <div className="card-title"><span className="dot d-teal" />{t('matching.ministere_title')}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {minStats && (
+                  <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
+                    {t('matching.min_total_emplois_text', { count: minStats.total_emplois || 0 })}
+                  </span>
+                )}
+                {!loadMin && mins.length > 0 && (
+                  <ExportMenu
+                    onExcel={handleExcelMinistere}
+                    onPDF={handlePDFMinistere}
+                    labels={{ export: t('common.export'), excelBusy: t('common.excel_busy'), pdfBusy: t('common.pdf_busy') }}
+                  />
+                )}
+              </div>
+            </div>
+
+            {loadMin ? (
+              <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={36} style={{ marginBottom: 6 }} />)}</div>
+            ) : (
+              <>
+                {/* Graphiques branche + région */}
+                {minStats && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, padding: '14px 18px', borderBottom: `1px solid ${M.border}` }}>
+                    <div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>{t('matching.min_par_branche_title')}</div>
+                      {minStats.par_branche?.slice(0, 6).map((s, i) => {
+                        const max = minStats.par_branche[0]?.total_emplois || 1
+                        return (
+                          <div key={i} className="bar-row">
+                            <div className="bar-label" title={s.branche_activite}>{(s.branche_activite || '').slice(0, 20)}</div>
+                            <div className="bar-track">
+                              <div className="bar-fill" style={{ width: `${Math.round(s.total_emplois / max * 100)}%`, background: '#0ea5e9' }} />
+                            </div>
+                            <div className="bar-num">{s.total_emplois}</div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: M.muted, fontWeight: 700, marginBottom: 10 }}>{t('matching.min_par_region_title')}</div>
+                      {minStats.par_region?.slice(0, 6).map((s, i) => {
+                        const max = minStats.par_region[0]?.total_emplois || 1
+                        return (
+                          <div key={i} className="bar-row">
+                            <div className="bar-label" title={s.region}>{(s.region || '').slice(0, 20)}</div>
+                            <div className="bar-track">
+                              <div className="bar-fill" style={{ width: `${Math.round(s.total_emplois / max * 100)}%`, background: M.cyan }} />
+                            </div>
+                            <div className="bar-num">{s.total_emplois}</div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Tableau détail */}
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', padding: '8px 18px', background: M.slab, borderBottom: `1px solid ${M.border}` }}>
+                  {[t('matching.min_col_branche'), t('matching.min_col_emplois'), t('common.region'), t('common.annee')].map(h => (
+                    <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
+                  ))}
+                </div>
+                {mins.map((m, i) => (
+                  <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', padding: '10px 18px', borderBottom: `1px solid ${M.border}`, alignItems: 'center', transition: 'background 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                  >
+                    <div style={{ fontSize: 12, color: M.text }}>{m.branche_activite || '—'}</div>
+                    <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#0ea5e9', fontWeight: 700 }}>{m.emplois_generes ?? '—'}</div>
+                    <div style={{ fontSize: 12, color: M.text }}>{m.region || region || '—'}</div>
+                    <div style={{ fontSize: 12, color: M.text }}>{m.annee ?? '—'}</div>
+                  </div>
+                ))}
               </>
             )}
           </div>
