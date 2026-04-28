@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from './context/AuthContext'
 
 import Login       from './pages/Login'
@@ -11,6 +12,7 @@ import Layout      from './components/layout/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
+  const { t } = useTranslation()
   const { isAuthenticated, loading } = useAuth()
 
   if (loading) {
@@ -54,7 +56,7 @@ export default function App() {
           3FPT
         </div>
         <div style={{ fontSize: 12, color: '#FCA171', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 32, position: 'relative', zIndex: 1 }}>
-          Plateforme Décisionnelle
+          {t('app.loading_platform')}
         </div>
 
         {/* Barre de progression */}

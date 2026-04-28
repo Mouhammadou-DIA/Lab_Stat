@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import i18n from '../../i18n'
 
 // Couleur selon valeur (heatmap NEET)
 function getColor(value, max) {
@@ -82,7 +83,7 @@ export function SenegalMap({
             layer.bindTooltip(
               `<div style="font-family:IBM Plex Sans,sans-serif;font-size:12px;padding:4px 8px">
                 <strong>${feature.properties.name}</strong><br/>
-                ${found ? `${valueKey}: <b>${found[valueKey]?.toLocaleString('fr-FR')}</b>` : 'Aucune donnée'}
+                ${found ? `${valueKey}: <b>${found[valueKey]?.toLocaleString(i18n.language?.startsWith('fr') ? 'fr-FR' : 'en-US')}</b>` : i18n.t('map.no_data_for_area')}
               </div>`,
               { sticky: true, className: 'leaflet-tooltip-custom' }
             )

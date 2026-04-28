@@ -1,12 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, Map, GitCompare, Settings, LogOut, ChevronRight, Shield, BarChart2, TrendingUp } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
-
-const NAV = [
-  { to: '/',           icon: LayoutDashboard, label: 'Tableau de bord', desc: 'Vue nationale' },
-  { to: '/territoire', icon: Map,             label: 'Territoire',      desc: 'Régions & Communes' },
-  { to: '/matching',   icon: GitCompare,      label: 'Matching',        desc: 'Offre vs Demande' },
-]
 
 /* ── Palette sidebar ────────────────────────────────────────────────────── */
 const S = {
@@ -25,8 +20,14 @@ const S = {
 }
 
 export default function Sidebar() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const NAV = [
+    { to: '/',           icon: LayoutDashboard, label: t('nav.home'),       desc: t('sidebar.nav_home_desc') },
+    { to: '/territoire', icon: Map,             label: t('nav.territoire'), desc: t('sidebar.nav_territoire_desc') },
+    { to: '/matching',   icon: GitCompare,      label: t('nav.matching'),   desc: t('sidebar.nav_matching_desc') },
+  ]
 
   const handleLogout = () => { logout(); navigate('/login') }
 
@@ -73,9 +74,9 @@ export default function Sidebar() {
         <div>
           <div style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1, letterSpacing: '-0.01em' }}>3FPT</div>
           <div style={{ fontSize: 10, color: S.activeColor, marginTop: 2, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-            Plateforme Décisionnelle
+            {t('sidebar.platform')}
           </div>
-          <div style={{ fontSize: 9, color: S.section, marginTop: 1 }}>Sénégal · {new Date().getFullYear()}</div>
+          <div style={{ fontSize: 9, color: S.section, marginTop: 1 }}>{t('sidebar.country')} · {new Date().getFullYear()}</div>
         </div>
       </div>
 
@@ -85,7 +86,7 @@ export default function Sidebar() {
           fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.14em',
           color: S.section, padding: '0 8px 10px', fontWeight: 700,
         }}>
-          Navigation
+          {t('sidebar.navigation')}
         </div>
 
         {NAV.map(({ to, icon: Icon, label, desc }) => (
@@ -121,7 +122,7 @@ export default function Sidebar() {
               fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.14em',
               color: S.section, padding: '0 8px 10px', fontWeight: 700,
             }}>
-              Administration
+              {t('nav.admin')}
             </div>
             <NavLink to="/admin-panel"
               style={({ isActive }) => ({
@@ -137,9 +138,9 @@ export default function Sidebar() {
                   <Settings size={16} style={{ flexShrink: 0, color: isActive ? S.adminColor : S.text }} />
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: isActive ? 700 : 500, color: isActive ? S.adminColor : S.textStrong }}>
-                      Administration
+                      {t('nav.admin')}
                     </div>
-                    <div style={{ fontSize: 10, color: S.text, marginTop: 1 }}>Gestion utilisateurs</div>
+                    <div style={{ fontSize: 10, color: S.text, marginTop: 1 }}>{t('sidebar.admin_users')}</div>
                   </div>
                 </>
               )}
@@ -152,11 +153,11 @@ export default function Sidebar() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
             <TrendingUp size={12} style={{ color: S.activeColor }} />
             <span style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', color: S.section, fontWeight: 700 }}>
-              Données
+              {t('sidebar.data')}
             </span>
           </div>
           <div style={{ fontSize: 18, fontFamily: 'DM Serif Display, serif', color: '#FFFFFF', lineHeight: 1 }}>100 478</div>
-          <div style={{ fontSize: 10, color: S.text, marginTop: 2 }}>demandes enregistrées</div>
+          <div style={{ fontSize: 10, color: S.text, marginTop: 2 }}>{t('sidebar.requests_saved')}</div>
           <div style={{ marginTop: 8, height: 3, background: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' }}>
             <div style={{ width: '73%', height: '100%', background: `linear-gradient(90deg, ${S.activeBorder}, ${S.activeColor})`, borderRadius: 2 }} />
           </div>
@@ -189,7 +190,7 @@ export default function Sidebar() {
               fontSize: 10, marginTop: 2, fontWeight: 600,
               color: user?.role === 'ADMIN' ? '#FCA5A5' : S.activeColor,
             }}>
-              {user?.role === 'ADMIN' ? '● Administrateur' : '● Analyste'}
+              {user?.role === 'ADMIN' ? `● ${t('auth.admin_label')}` : `● ${t('auth.analyst_label')}`}
             </div>
           </div>
         </div>
@@ -218,7 +219,7 @@ export default function Sidebar() {
           }}
         >
           <LogOut size={13} />
-          Se déconnecter
+          {t('auth.logout')}
         </button>
       </div>
     </aside>
