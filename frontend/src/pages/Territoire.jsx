@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, ArrowLeft, Check, Download, FileSpreadsheet, FileText } from 'lucide-react'
+import { Info, ArrowLeft, Check, Download, FileSpreadsheet, FileText, Search } from 'lucide-react'
 import api from '../services/api'
 import deptsGeoJson from '../data/departements.json'
 import { exportToExcel, exportToPDF } from '../services/export'
@@ -241,6 +241,7 @@ export default function Territoire() {
   const [loadCom,     setLoadCom]   = useState(false)
 
   const [potReg,      setPotReg]    = useState(null)
+  const [tableSearch, setTableSearch] = useState('')
   const deptMapContainerRef = useRef(null)
 
   // Charger régions
@@ -323,6 +324,11 @@ export default function Territoire() {
   const neetVal   = currentStats?.marche?.taux_neet_moyen
   const neetPct   = neetVal != null ? (neetVal > 1 ? neetVal : neetVal * 100) : null
   const neetColor = (v) => v == null ? C.muted : v > 60 ? '#D42B48' : v > 40 ? '#C04A12' : v > 20 ? '#0D7490' : '#166534'
+
+  const filteredCommunes = communes.filter(c => {
+    if (!tableSearch) return true;
+    return (c.nom || '').toLowerCase().includes(tableSearch.toLowerCase());
+  });
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }} className="fade-in">
@@ -770,6 +776,16 @@ export default function Territoire() {
                   <div className="card-header">
                     <div className="card-title"><span className="dot d-purple" />{t('territoire.sidebar_communes')} — {selDep}</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type="text"
+                          placeholder={t('common.search', 'Rechercher...')}
+                          value={tableSearch}
+                          onChange={(e) => setTableSearch(e.target.value)}
+                          style={{ padding: '6px 12px 6px 30px', fontSize: 11, borderRadius: 8, border: `1px solid ${C.border}`, background: C.slab, outline: 'none' }}
+                        />
+                        <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: C.muted }} />
+                      </div>
                       <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: C.muted, background: C.slab, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 10 }}>{communes.length} {t('common.communes')}</span>
                       <ExportMenu onExcel={handleExcelCommunes} onPDF={handlePDFCommunes} labels={{ export: t('common.export'), excelBusy: t('common.excel_busy'), pdfBusy: t('common.pdf_busy') }} />
                     </div>
@@ -784,7 +800,7 @@ export default function Territoire() {
                         </tr>
                       </thead>
                       <tbody>
-                        {communes.slice(0, 25).map((c, i) => (
+                        {filteredCommunes.slice(0, 25).map((c, i) => (
                           <tr key={i}
                             style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer', background: selCom === c.nom ? 'rgba(99,102,241,0.08)' : 'transparent', transition: 'background 0.15s' }}
                             onClick={() => setSelCom(c.nom)}

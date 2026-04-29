@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, X, ChevronRight, FileSpreadsheet, FileText, Download } from 'lucide-react'
+import { Info, X, ChevronRight, FileSpreadsheet, FileText, Download, Search } from 'lucide-react'
 import api from '../services/api'
 import regionsGeoJson from '../data/regions.json'
 import { exportToExcel, exportToPDF } from '../services/export'
@@ -248,6 +248,7 @@ export default function Home() {
   const [loading,      setLoading]    = useState(true)
   const [loadingReg,   setLoadingReg] = useState(false)
   const [regionData,   setRegionData] = useState(null)
+  const [tableSearch,  setTableSearch] = useState('')
   const mapContainerRef = useRef(null)
 
   // Chargement national
@@ -293,6 +294,11 @@ export default function Home() {
 
   // Top régions classées par NEET
   const topRegions = [...marcheParRegion]
+    .filter(r => {
+      if (!tableSearch) return true;
+      const nom = r['commune__departement__region__nom'] || r.region || '';
+      return nom.toLowerCase().includes(tableSearch.toLowerCase());
+    })
     .sort((a, b) => (b.neet_moyen || 0) - (a.neet_moyen || 0))
     .slice(0, 8)
 
@@ -561,6 +567,16 @@ export default function Home() {
               </Tooltip>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="text"
+                  placeholder={t('common.search', 'Rechercher...')}
+                  value={tableSearch}
+                  onChange={(e) => setTableSearch(e.target.value)}
+                  style={{ padding: '6px 12px 6px 30px', fontSize: 11, borderRadius: 8, border: `1px solid ${C.border}`, background: C.slab, outline: 'none' }}
+                />
+                <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: C.muted }} />
+              </div>
               <span style={{ fontSize: 11, color: C.muted }}>{t('home.ranking_sub')}</span>
               <ExportMenu
                 onExcel={handleExcelNEET}

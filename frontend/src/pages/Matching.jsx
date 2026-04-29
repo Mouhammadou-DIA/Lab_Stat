@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TrendingDown, ArrowDownUp, Check, Crosshair, Download, FileSpreadsheet, FileText } from 'lucide-react'
+import { TrendingDown, ArrowDownUp, Check, Crosshair, Download, FileSpreadsheet, FileText, Search } from 'lucide-react'
 import api from '../services/api'
 import { exportToExcel, exportToPDF } from '../services/export'
 
@@ -92,6 +92,9 @@ export default function Matching() {
   const [mins,       setMins]      = useState([])
   const [minStats,   setMinStats]  = useState(null)
   const [loadMin,    setLoadMin]   = useState(false)
+  const [searchMatch, setSearchMatch] = useState('')
+  const [searchRecrut, setSearchRecrut] = useState('')
+  const [searchMin,   setSearchMin]  = useState('')
 
   useEffect(() => {
     api.get('/regions/?page_size=100').then(r => setRegions(r.data?.results || r.data || []))
@@ -146,7 +149,31 @@ export default function Matching() {
     ...adequate.map(a => ({ ...a, type: 'adequate'})),
   ]
 
-  const filtered = filter === 'all' ? allItems : allItems.filter(i => i.type === filter)
+  const filtered = allItems.filter(i => {
+    const matchesType = filter === 'all' || i.type === filter
+    const term = searchMatch.toLowerCase()
+    const matchesSearch = !searchMatch || 
+      (i.filiere || '').toLowerCase().includes(term) || 
+      (i.domaine || '').toLowerCase().includes(term)
+    return matchesType && matchesSearch
+  })
+
+  const filteredBesoins = besoins.filter(b => {
+    if (!searchRecrut) return true
+    const term = searchRecrut.toLowerCase()
+    return (b.intitule_poste || '').toLowerCase().includes(term) ||
+           (b.entreprise || '').toLowerCase().includes(term) ||
+           (b.filiere || '').toLowerCase().includes(term) ||
+           (b.secteur || '').toLowerCase().includes(term)
+  })
+
+  const filteredMins = mins.filter(m => {
+    if (!searchMin) return true
+    const term = searchMin.toLowerCase()
+    return (m.branche_activite || '').toLowerCase().includes(term) ||
+           (m.region || '').toLowerCase().includes(term) ||
+           (m.annee || '').toString().includes(term)
+  })
 
   const typeConfig = {
     gap:      { label: t('matching.type_deficit'),  color: '#D42B48', bg: 'rgba(212,43,72,0.07)',  Icon: TrendingDown, badge: 'badge-alert', desc: t('matching.desc_deficit') },
@@ -330,13 +357,25 @@ export default function Matching() {
       <div className="card">
         <div className="card-header">
           <div className="card-title"><span className="dot d-teal" />{t('common.filiere')}</div>
-          {!loading && filtered.length > 0 && (
-            <ExportMenu
-              onExcel={handleExcelMatching}
-              onPDF={handlePDFMatching}
-              labels={{ export: t('common.export'), excelBusy: t('common.excel_busy'), pdfBusy: t('common.pdf_busy') }}
-            />
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ position: 'relative' }}>
+              <input
+                type="text"
+                placeholder={t('common.search', 'Rechercher...')}
+                value={searchMatch}
+                onChange={(e) => setSearchMatch(e.target.value)}
+                style={{ padding: '6px 12px 6px 30px', fontSize: 11, borderRadius: 8, border: `1px solid ${M.border}`, background: M.slab, outline: 'none' }}
+              />
+              <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: M.muted }} />
+            </div>
+            {!loading && filtered.length > 0 && (
+              <ExportMenu
+                onExcel={handleExcelMatching}
+                onPDF={handlePDFMatching}
+                labels={{ export: t('common.export'), excelBusy: t('common.excel_busy'), pdfBusy: t('common.pdf_busy') }}
+              />
+            )}
+          </div>
         </div>
         {loading ? (
           <div style={{ padding: 20 }}>{Array(6).fill(0).map((_, i) => <Skeleton key={i} h={42} style={{ marginBottom: 8 }} />)}</div>
@@ -424,6 +463,16 @@ export default function Matching() {
             <div className="card-header">
               <div className="card-title"><span className="dot d-teal" />{t('matching.ministere_title')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="text"
+                    placeholder={t('common.search', 'Rechercher...')}
+                    value={searchMin}
+                    onChange={(e) => setSearchMin(e.target.value)}
+                    style={{ padding: '6px 12px 6px 30px', fontSize: 11, borderRadius: 8, border: `1px solid ${M.border}`, background: M.slab, outline: 'none' }}
+                  />
+                  <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: M.muted }} />
+                </div>
                 {minStats && (
                   <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
                     {t('matching.min_total_emplois_text', { count: minStats.total_emplois || 0 })}
@@ -485,7 +534,7 @@ export default function Matching() {
                     <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
                   ))}
                 </div>
-                {mins.map((m, i) => (
+                {filteredMins.map((m, i) => (
                   <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', padding: '10px 18px', borderBottom: `1px solid ${M.border}`, alignItems: 'center', transition: 'background 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.background = M.slab }}
                     onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
@@ -533,6 +582,16 @@ export default function Matching() {
             <div className="card-header">
               <div className="card-title"><span className="dot d-purple" />{t('matching.recrutement_title')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="text"
+                    placeholder={t('common.search', 'Rechercher...')}
+                    value={searchRecrut}
+                    onChange={(e) => setSearchRecrut(e.target.value)}
+                    style={{ padding: '6px 12px 6px 30px', fontSize: 11, borderRadius: 8, border: `1px solid ${M.border}`, background: M.slab, outline: 'none' }}
+                  />
+                  <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: M.muted }} />
+                </div>
                 {besStats && (
                   <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: M.muted, background: M.slab, border: `1px solid ${M.border}`, padding: '2px 8px', borderRadius: 10 }}>
                     {t('matching.postes_count', { count: besStats.total_postes })}
@@ -623,7 +682,7 @@ export default function Matching() {
                     <div key={h} style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: M.muted, fontWeight: 600 }}>{h}</div>
                   ))}
                 </div>
-                {besoins.map((b, i) => {
+                {filteredBesoins.map((b, i) => {
                   const prioriteColor = b.priorite === 'Haute' ? '#e11d48' : b.priorite === 'Moyenne' ? '#0284c7' : '#059669'
                   return (
                     <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', padding: '10px 18px', borderBottom: `1px solid ${M.border}`, alignItems: 'center', transition: 'background 0.15s' }}

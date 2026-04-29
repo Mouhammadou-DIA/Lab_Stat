@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { UserPlus, CheckCircle, XCircle, Users, Shield, RefreshCw, AlertTriangle, Info, BarChart2 } from 'lucide-react'
+import { UserPlus, CheckCircle, XCircle, Users, Shield, RefreshCw, AlertTriangle, Info, BarChart2, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
@@ -22,6 +22,7 @@ export default function AdminPanel() {
   const [error, setError]     = useState(null)
   const [success, setSuccess] = useState(null)
   const [creating, setCreating] = useState(false)
+  const [tableSearch, setTableSearch] = useState('')
 
   const handleCreate = async (e) => {
     e.preventDefault()
@@ -42,6 +43,15 @@ export default function AdminPanel() {
   const usersList  = Array.isArray(users) ? users : []
   const admins     = usersList.filter(u => u.role === 'ADMIN')
   const analystes  = usersList.filter(u => u.role === 'ANALYSTE')
+
+  const filteredUsers = usersList.filter(u => {
+    if (!tableSearch) return true;
+    const term = tableSearch.toLowerCase();
+    return (u.first_name || '').toLowerCase().includes(term) ||
+           (u.last_name || '').toLowerCase().includes(term) ||
+           (u.email || '').toLowerCase().includes(term) ||
+           (u.role || '').toLowerCase().includes(term);
+  });
 
   return (
     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -148,6 +158,18 @@ export default function AdminPanel() {
         <div className="card">
           <div className="card-header">
             <div className="card-title"><Users size={14} />{t('admin.users_list', { count: usersList.length })}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="text"
+                  placeholder={t('common.search', 'Rechercher...')}
+                  value={tableSearch}
+                  onChange={(e) => setTableSearch(e.target.value)}
+                  style={{ padding: '6px 12px 6px 30px', fontSize: 11, borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc', outline: 'none' }}
+                />
+                <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              </div>
+            </div>
           </div>
           {isLoading ? (
             <div style={{ padding: 16 }}>{Array(4).fill(0).map((_, i) => <Skeleton key={i} h={50} />)}</div>
@@ -164,7 +186,7 @@ export default function AdminPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {usersList.map((u, i) => (
+                  {filteredUsers.map((u, i) => (
                     <tr key={i} style={{ borderBottom: '1px solid #e2e8f0', transition: 'background 0.15s' }}
                       onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
